@@ -7,6 +7,9 @@ export function productCard(product, options = {}) {
   item.className = `product-card${isPremium ? ' product-card--premium' : ''}`;
   if (options.revealDelay != null) item.classList.add('reveal', `reveal-delay-${options.revealDelay}`);
 
+  const thumbLink = document.createElement('a');
+  thumbLink.className = 'product-thumb-link';
+  thumbLink.href = `/product.html?id=${encodeURIComponent(product.id)}`;
   const thumb = document.createElement('div');
   thumb.className = 'product-thumb product-thumb--premium';
   if (product.previewUrl) {
@@ -53,7 +56,8 @@ export function productCard(product, options = {}) {
   }
 
   body.append(title, meta, price);
-  item.append(thumb, body);
+  thumbLink.append(thumb);
+  item.append(thumbLink, body);
   return item;
 }
 
