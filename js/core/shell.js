@@ -66,7 +66,16 @@ export function toast(message, type = 'ok') {
   window.setTimeout(() => node.remove(), 4200);
 }
 
-function ensureAeraStyles() {\n  if (document.querySelector('link[data-aera-ui]')) return;\n  const link = document.createElement('link');\n  link.rel = 'stylesheet';\n  link.href = '/css/aera-ui.css';\n  link.dataset.aeraUi = 'true';\n  document.head.append(link);\n}\n\nfunction navLink(href, text, active) {
+function ensureAeraStyles() {
+  if (document.querySelector('link[data-aera-ui]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/css/aera-ui.css';
+  link.dataset.aeraUi = 'true';
+  document.head.append(link);
+}
+
+function navLink(href, text, active) {
   const link = document.createElement('a');
   link.className = 'nav-link';
   link.href = href;
@@ -79,7 +88,8 @@ function ensureAeraStyles() {\n  if (document.querySelector('link[data-aera-ui]'
 export async function mountShell(active = '') {
   const header = document.getElementById('site-header');
   const footer = document.getElementById('site-footer');
-  ensureAeraStyles();\n  const session = await currentSession();
+  ensureAeraStyles();
+  const session = await currentSession();
 
   if (header) {
     header.className = 'site-header';
@@ -97,7 +107,8 @@ export async function mountShell(active = '') {
     nav.className = 'nav-links';
     nav.append(
       navLink('/explore.html', 'Explore', active),
-      navLink('/index.html#how', 'How it works', active),\n      navLink('/cart.html', 'Cart', active)
+      navLink('/index.html#how', 'How it works', active),
+      navLink('/cart.html', 'Cart', active)
     );
 
     if (session) {
@@ -129,7 +140,13 @@ export async function mountShell(active = '') {
       nav.append(cta);
     }
 
-    wrap.append(brand, nav);\n    const cartLink = nav.querySelector('a[href="/cart.html"]');\n    const updateCartCount = () => {\n      try { const items = JSON.parse(localStorage.getItem('aera-market-cart-v1') || '[]'); const count = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0); cartLink.textContent = count ? `Cart (${count})` : 'Cart'; } catch { cartLink.textContent = 'Cart'; }\n    };\n    updateCartCount();\n    window.addEventListener('aera:cart-updated', updateCartCount);
+    wrap.append(brand, nav);
+    const cartLink = nav.querySelector('a[href="/cart.html"]');
+    const updateCartCount = () => {
+      try { const items = JSON.parse(localStorage.getItem('aera-market-cart-v1') || '[]'); const count = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0); cartLink.textContent = count ? `Cart (${count})` : 'Cart'; } catch { cartLink.textContent = 'Cart'; }
+    };
+    updateCartCount();
+    window.addEventListener('aera:cart-updated', updateCartCount);
     header.replaceChildren(wrap);
   }
 
