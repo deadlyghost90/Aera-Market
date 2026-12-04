@@ -191,6 +191,13 @@ function buildTopbar(page) {
  * @returns {Promise<{session: object | null, admin: boolean}>}
  */
 export async function mountAdmin(active, page = {}) {
+  if (!document.querySelector('link[data-aera-ui]')) {
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = '/css/aera-ui.css';
+    style.dataset.aeraUi = 'true';
+    document.head.append(style);
+  }
   const shell = document.getElementById('admin-shell');
   const root = document.createElement('div');
   root.className = 'admin-root';
