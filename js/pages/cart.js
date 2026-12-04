@@ -14,8 +14,8 @@ function render() {
   const cart = getCart();
   const byId = new Map(products.map((product) => [product.id, product]));
   const valid = cart.filter((item) => byId.has(item.id));
-  const totalCount = valid.reduce((sum, item) => sum + item.quantity, 0);
-  const total = valid.reduce((sum, item) => sum + (byId.get(item.id).priceMinor || 0) * item.quantity, 0);
+  const totalCount = valid.length;
+  const total = valid.reduce((sum, item) => sum + (byId.get(item.id).priceMinor || 0), 0);
   count.textContent = String(totalCount);
   subtotal.textContent = money(total);
   checkout.hidden = valid.length === 0;
@@ -56,10 +56,10 @@ function render() {
     title.textContent = product.title;
     const meta = document.createElement('p');
     meta.className = 'muted small';
-    meta.textContent = `${item.quantity} × ${money(product.priceMinor, product.currency)}`;
+    meta.textContent = `${money(product.priceMinor, product.currency)} · Digital download`;
     details.append(title, meta);
     const price = document.createElement('strong');
-    price.textContent = money(product.priceMinor * item.quantity, product.currency);
+    price.textContent = money(product.priceMinor, product.currency);
     const remove = document.createElement('button');
     remove.className = 'btn btn-ghost btn-sm';
     remove.type = 'button';
