@@ -5,37 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Review queue — Aera Market</title>
   <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
-  <header id="site-header"></header>
+  <div id="admin-shell"></div>
 
-  <main class="section">
-    <div class="container">
-      <div class="spread">
-        <div>
-          <h1>Review queue</h1>
-          <p class="muted mt-1">
-            Check the automated report, then approve, request changes or reject with a reason.
-          </p>
-        </div>
-      <div class="chips mt-3" id="status-tabs">
-        <button class="chip" type="button" data-status="PENDING_REVIEW" aria-pressed="true">Pending</button>
-        <button class="chip" type="button" data-status="APPROVED" aria-pressed="false">Approved</button>
-        <button class="chip" type="button" data-status="SUSPENDED" aria-pressed="false">Suspended</button>
-      </div>
-
-      <p class="muted small mt-2" id="queue-count">0 waiting</p>
-
-      <p class="alert alert-bad mt-3" id="forbidden" hidden>
-        Administrator access is required for this page.
-      </p>
-
-      <div class="stack mt-3" id="queue"></div>
-      <p class="empty mt-3" id="empty" hidden>Nothing is waiting for review.</p>
+  <main>
+    <div class="chips mt-2" id="status-tabs">
+      <button class="chip" type="button" data-status="PENDING_REVIEW" aria-pressed="true">Pending</button>
+      <button class="chip" type="button" data-status="APPROVED" aria-pressed="false">Approved</button>
+      <button class="chip" type="button" data-status="SUSPENDED" aria-pressed="false">Suspended</button>
     </div>
+
+    <p class="muted small mt-2" id="queue-count">0 waiting</p>
+
+    <p class="alert alert-bad mt-3" id="forbidden" hidden>
+      Administrator access is required for this page.
+    </p>
+
+    <div class="stack mt-3" id="queue"></div>
+    <p class="empty mt-3" id="empty" hidden>Nothing is waiting for review.</p>
   </main>
 
-  <footer id="site-footer"></footer>
   <script type="module" src="/js/pages/review.js"></script>
 </body>
 </html>

@@ -104,9 +104,14 @@ export async function mountShell(active = '') {
       nav.append(navLink('/seller-dashboard.html', session.role === 'ADMIN' ? 'Author hub' : 'Sell', active));
       nav.append(navLink('/seller-earnings.html', 'Earnings', active));
       if (session.role === 'ADMIN') {
+        nav.append(navLink('/admin-dashboard.html', 'Overview', active));
         nav.append(navLink('/admin-review.html', 'Review queue', active));
-        nav.append(navLink('/admin-authors.html', 'Authors', active));
+        nav.append(navLink('/admin-products.html', 'Products', active));
         nav.append(navLink('/admin-categories.html', 'Categories', active));
+        nav.append(navLink('/admin-payments.html', 'Payments', active));
+        nav.append(navLink('/admin-customers.html', 'Customers', active));
+        nav.append(navLink('/admin-authors.html', 'Authors', active));
+        nav.append(navLink('/admin-storefront.html', 'Appearance', active));
       }
       nav.append(navLink('/buyer-library.html', 'Library', active));
       nav.append(navLink('/buyer-payments.html', 'Purchases', active));
@@ -139,7 +144,7 @@ export async function mountShell(active = '') {
     wrap.className = 'container';
 
     const left = document.createElement('span');
-    left.textContent = 'Â© Aera Intelligence (Pvt) Ltd.';
+    left.textContent = '© Aera Intelligence (Pvt) Ltd.';
 
     const right = document.createElement('span');
     right.textContent = 'Every product is reviewed before it goes live.';

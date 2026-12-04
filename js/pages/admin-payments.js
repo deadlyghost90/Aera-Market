@@ -1,21 +1,21 @@
-import { api, currentSession, redirectToLogin } from '../core/api.js';
-import { mountShell } from '../core/shell.js';
-import { formatMoney, formatDate, labelStatus } from '../core/format.js';
+import { mountAdmin, api, money, label, toast } from '../core/admin.js';
+import { formatDate } from '../core/format.js';
 
-await mountShell('/admin-payments.html');
+const { admin } = await mountAdmin('/admin-payments.html', {
+  title: 'Transactions',
+  meta: 'Settlement volume, commission and open refund requests.'
+});
 
 const statusText = document.getElementById('status');
-const statsBox = document.getElementById('stats');
 const filters = document.getElementById('filters');
 const table = document.getElementById('payments-table');
 const body = document.getElementById('payments-body');
+const paymentsEmpty = document.getElementById('payments-empty');
 const refundsTable = document.getElementById('refunds-table');
 const refundsBody = document.getElementById('refunds-body');
+const refundsEmpty = document.getElementById('refunds-empty');
 
-const session = await currentSession();
-if (!session) {
-  redirectToLogin();
-} else if (session.role !== 'ADMIN') {
+if (!admin) {
   statusText.textContent = 'Administrator access is required.';
 } else {
   filters.hidden = false;
@@ -37,7 +37,7 @@ async function load() {
     const query = currentQuery();
     const result = await api(`/api/admin/payments${query ? `?${query}` : ''}`);
 
-    renderStats(result.stats);
+    renderKpis(result.stats, result.payments);
     renderPayments(result.payments);
     renderRefunds(result.refunds);
 
@@ -49,66 +49,79 @@ async function load() {
   }
 }
 
-function renderStats(stats) {
-  statsBox.replaceChildren();
-  statsBox.hidden = false;
+function renderKpis(stats, payments) {
+  const set = (id, value) => {
+    document.getElementById(id).textContent = value;
+  };
 
-  const items = [
-    ['Total volume', formatMoney(stats.totalVolumeMinor)],
-    ['Successful', String(stats.successfulCount)],
-    ['Failed', String(stats.failedCount)],
-    ['Pending', String(stats.pendingCount)],
-    ['Refunded', formatMoney(stats.refundedAmountMinor)],
-    ['Platform commission', formatMoney(stats.platformCommissionMinor)],
-    ['Seller payable', formatMoney(stats.sellerPayableMinor)],
-    ['Open refunds', String(stats.openRefundRequests)]
-  ];
+  set('kpi-revenue', money(stats.totalVolumeMinor, stats.currency));
+  set('kpi-completed', String(stats.successfulCount));
+  set('kpi-pending', String(stats.pendingCount));
+  set('kpi-failed', String(stats.failedCount));
 
-  for (const [label, value] of items) {
-    const wrapper = document.createElement('dl');
-    wrapper.className = 'stat';
-    const term = document.createElement('dt');
-    term.textContent = label;
-    const detail = document.createElement('dd');
-    detail.textContent = value;
-    wrapper.append(term, detail);
-    statsBox.append(wrapper);
-  }
+  const gateway = payments.find((payment) => payment.gateway)?.gateway ?? 'safepay';
+  set('kpi-gateway', gateway);
+  set('kpi-gateway-sub', `${stats.scannedPayments} payment(s) scanned`);
+  set('kpi-commission', money(stats.platformCommissionMinor, stats.currency));
+  set('kpi-commission-sub', `40% platform share of successful volume`);
+  set('kpi-seller', money(stats.sellerPayableMinor, stats.currency));
+  set('kpi-seller-sub', `Refunded ${money(stats.refundedAmountMinor, stats.currency)}`);
+  set('kpi-refunds', String(stats.openRefundRequests));
+  set('kpi-refunds-sub', 'Open refund requests across the catalog');
 }
 
 function renderPayments(payments) {
   body.replaceChildren();
   table.hidden = payments.length === 0;
+  paymentsEmpty.hidden = payments.length > 0;
 
   for (const payment of payments) {
     const row = document.createElement('tr');
-    const cells = [
-      formatDate(payment.createdAt),
-      payment.gatewayTrackerId || payment.id,
-      payment.userId,
-      payment.productName,
-      formatMoney(payment.amountMinor, payment.currency),
-      formatMoney(payment.commissionMinor, payment.currency),
-      labelStatus(payment.status)
-    ];
 
-    for (const value of cells) {
-      const cell = document.createElement('td');
-      cell.textContent = value;
-      row.append(cell);
-    }
+    const date = document.createElement('td');
+    date.textContent = formatDate(payment.createdAt);
 
+    const tracker = document.createElement('td');
+    tracker.className = 'mono small';
+    tracker.textContent = payment.gatewayTrackerId || payment.id;
+
+    const customer = document.createElement('td');
+    customer.className = 'mono small';
+    customer.textContent = payment.userId;
+
+    const product = document.createElement('td');
+    product.textContent = payment.productName;
+
+    const amount = document.createElement('td');
+    amount.textContent = money(payment.amountMinor, payment.currency);
+
+    const commission = document.createElement('td');
+    commission.textContent = money(payment.commissionMinor, payment.currency);
+
+    const state = document.createElement('td');
+    const badge = document.createElement('span');
+    badge.className = statusClass(payment.status);
+    badge.textContent = label(payment.status);
+    state.append(badge);
+
+    row.append(date, tracker, customer, product, amount, commission, state);
     body.append(row);
   }
 }
 
+function statusClass(status) {
+  if (status === 'PAID') return 'badge badge-ok';
+  if (['REFUND_PENDING', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(status)) return 'badge badge-warn';
+  if (status === 'FAILED') return 'badge badge-bad';
+  return 'badge badge-warn';
+}
+
 function renderRefunds(refunds) {
-  const open = refunds.filter((refund) =>
-    ['REQUESTED', 'APPROVED'].includes(refund.status)
-  );
+  const open = refunds.filter((refund) => ['REQUESTED', 'APPROVED'].includes(refund.status));
 
   refundsBody.replaceChildren();
   refundsTable.hidden = open.length === 0;
+  refundsEmpty.hidden = open.length > 0;
 
   for (const refund of open) {
     const row = document.createElement('tr');
@@ -117,18 +130,23 @@ function renderRefunds(refunds) {
     date.textContent = formatDate(refund.createdAt);
 
     const payment = document.createElement('td');
+    payment.className = 'mono small';
     payment.textContent = refund.paymentId;
 
     const amount = document.createElement('td');
-    amount.textContent = formatMoney(refund.amountMinor, refund.currency);
+    amount.textContent = money(refund.amountMinor, refund.currency);
 
     const reason = document.createElement('td');
     reason.textContent = refund.reason;
 
     const state = document.createElement('td');
-    state.textContent = labelStatus(refund.status);
+    const badge = document.createElement('span');
+    badge.className = statusClass(refund.status);
+    badge.textContent = label(refund.status);
+    state.append(badge);
 
     const actions = document.createElement('td');
+    actions.className = 'admin-row-actions';
     actions.append(...buildActions(refund));
 
     row.append(date, payment, amount, reason, state, actions);
@@ -142,12 +160,14 @@ function buildActions(refund) {
   if (refund.status === 'REQUESTED') {
     const approve = document.createElement('button');
     approve.type = 'button';
+    approve.className = 'btn btn-sm';
     approve.textContent = 'Approve';
     approve.addEventListener('click', () => act(refund.id, 'approve'));
     buttons.push(approve);
 
     const reject = document.createElement('button');
     reject.type = 'button';
+    reject.className = 'btn btn-danger btn-sm';
     reject.textContent = 'Reject';
     reject.addEventListener('click', () => act(refund.id, 'reject'));
     buttons.push(reject);
@@ -156,6 +176,7 @@ function buildActions(refund) {
   if (refund.status === 'APPROVED') {
     const complete = document.createElement('button');
     complete.type = 'button';
+    complete.className = 'btn btn-sm';
     complete.textContent = 'Mark completed';
     complete.addEventListener('click', () => act(refund.id, 'complete'));
     buttons.push(complete);
@@ -172,7 +193,7 @@ async function act(refundId, action) {
     gatewayRefundId =
       window.prompt('Gateway refund reference from the Safepay dashboard (required)') || '';
     if (!gatewayRefundId) {
-      window.alert('A gateway refund reference is required to mark a refund completed.');
+      toast('A gateway refund reference is required to mark a refund completed.', 'err');
       return;
     }
   }
@@ -182,9 +203,10 @@ async function act(refundId, action) {
       method: 'PATCH',
       body: { action, note, gatewayRefundId }
     });
+    toast(`Refund ${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'marked completed'}`);
     await load();
   } catch (error) {
-    window.alert(error.message || 'The action failed.');
+    toast(error.message || 'The action failed.', 'err');
   }
 }
 

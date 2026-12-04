@@ -24,11 +24,17 @@
             <input type="search" name="q" id="filter-q" placeholder="Search by keyword, tag or author…" value="">
             <select name="kind" id="filter-kind">
               <option value="">All types</option>
-              <option value="template">Template</option>
-              <option value="plugin">Plugin</option>
-              <option value="source-code">Source Code</option>
-              <option value="minecraft-resource">Minecraft Resource</option>
-              <option value="game-asset">Game Asset</option>
+              <option value="WEBSITE_TEMPLATE">Template</option>
+              <option value="PLUGIN_EXTENSION">Plugin</option>
+              <option value="SOURCE_CODE">Source Code</option>
+              <option value="SCRIPT_AUTOMATION">Script</option>
+              <option value="API_TOOL">API Tool</option>
+              <option value="SOFTWARE_APP">Software</option>
+              <option value="MINECRAFT_RESOURCE">Minecraft Resource</option>
+              <option value="GAME_ASSET">Game Asset</option>
+              <option value="UI_KIT">UI Kit</option>
+              <option value="GRAPHICS">Graphics</option>
+              <option value="OTHER">Other</option>
             </select>
             <button class="btn btn-primary" type="submit">Search</button>
           </form>
@@ -39,9 +45,10 @@
     <div class="sticky-filter">
       <div class="container filter-row">
         <div class="filter-left">
-          <span class="results-count" id="results-count">Loading…</span>
+          <div class="chips" id="filter-chips" aria-label="Category filters"></div>
         </div>
         <div class="filter-right">
+          <span class="results-count" id="results-count">Loading…</span>
           <select name="sort" id="filter-sort">
             <option value="created-desc">Newest first</option>
             <option value="price-asc">Price: low to high</option>

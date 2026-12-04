@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview — Aera Market</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div id="admin-shell"></div>
+
+  <main>
+    <p class="alert alert-bad mt-1" id="forbidden" hidden>
+      Administrator access is required for this page.
+    </p>
+
+    <div class="kpi-grid mt-1">
+      <div class="kpi"><dt class="kpi-dt">Total sales</dt><dd class="kpi-dd" id="kpi-sales">—</dd><p class="kpi-sub" id="kpi-sales-sub">Paid volume across settled orders</p></div>
+      <div class="kpi"><dt class="kpi-dt">Order count</dt><dd class="kpi-dd" id="kpi-orders">—</dd><p class="kpi-sub">Successful gateway settlements</p></div>
+      <div class="kpi"><dt class="kpi-dt">Active customers</dt><dd class="kpi-dd" id="kpi-customers">—</dd><p class="kpi-sub">Registered accounts on the platform</p></div>
+      <div class="kpi"><dt class="kpi-dt">Review queue</dt><dd class="kpi-dd" id="kpi-queue">—</dd><p class="kpi-sub">Submissions waiting for a decision</p></div>
+    </div>
+
+    <h2 class="mt-4" style="font-size:18px;font-weight:700">Top selling products</h2>
+    <p id="status" class="muted small mt-1">Loading…</p>
+
+    <div class="admin-table-card mt-2">
+      <table class="data-table" id="top-table" hidden>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Rating</th>
+            <th>Sales</th>
+          </tr>
+        </thead>
+        <tbody id="top-body"></tbody>
+      </table>
+      <p class="empty" id="top-empty" hidden>No approved products with recorded sales yet.</p>
+    </div>
+
+    <a class="btn btn-ghost btn-sm mt-3" href="/admin-review.html">Open the review queue →</a>
+  </main>
+
+  <script type="module" src="/js/pages/admin-dashboard.js"></script>
+</body>
+</html>

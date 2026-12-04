@@ -1,7 +1,10 @@
-import { api } from '../core/api.js';
-import { mountShell, label, timeAgo, statusBadge, toast } from '../core/shell.js';
+import { mountAdmin, api, label, timeAgo, statusBadge, toast } from '../core/admin.js';
 
-const session = await mountShell('/admin-authors.html');
+const { admin } = await mountAdmin('/admin-authors.html', {
+  title: 'Authors',
+  meta: 'Approve new sellers, adjust commission, or suspend accounts.'
+});
+
 const list = document.getElementById('list');
 const empty = document.getElementById('empty');
 const count = document.getElementById('count');
@@ -9,11 +12,7 @@ const tabs = document.getElementById('tabs');
 
 let status = 'PENDING';
 
-if (!session) {
-  window.location.assign('/login.html?next=/admin-authors.html');
-} else if (session.role !== 'ADMIN') {
-  document.getElementById('forbidden').hidden = false;
-} else {
+if (admin) {
   tabs.addEventListener('click', (event) => {
     const button = event.target.closest('[data-status]');
     if (!button) return;

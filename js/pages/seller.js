@@ -197,19 +197,72 @@ async function openWizard(existing) {
   const form = el('product-form');
   const categorySelect = el('category-select');
   const kindSelect = el('kind-select');
+  const categorySelectW = el('wizard-category');
+  const tagsInput = el('wizard-tags');
 
   if (state.categories.length === 0) {
     state.categories = await api('/api/categories').catch(() => []);
   }
 
-  categorySelect.replaceChildren();
-  for (const category of state.categories) {
-    const option = document.createElement('option');
-    option.value = category.id;
-    option.textContent = category.name;
-    categorySelect.append(option);
+  // Populate category selects
+  function populateCategories(cats) {
+    const options = ['All categories'];
+    for (const category of cats) {
+      options.push({ value: category.id, label: category.name });
+    }
+    [categorySelect, categorySelectW].forEach(s => {
+      s.replaceChildren();
+      for (const opt of options) {
+        const optEl = document.createElement('option');
+        optEl.value = typeof opt === 'string' ? opt : opt.value;
+        optEl.textContent = typeof opt === 'string' ? opt : opt.label;
+        s.append(optEl);
+      }
+    });
+  }
+  populateCategories(state.categories);
+
+  // Watch live-search on the left category select
+  categorySelect.addEventListener('change', async () => {
+    const catId = categorySelect.value;
+    if (!catId || catId === '') return;
+    const cat = state.categories.find(c => c.id === catId);
+    if (!cat) return;
+    populateCategories(state.categories);
+    // Also sync the right-rail selector
+    categorySelectW.value = catId;
+    // Surface the category's allowed kinds + min price
+    try {
+      const resp = await api(`/api/categories/${catId}`);
+      if (resp && resp.data) {
+        kindSelect.replaceChildren();
+        const allowed = resp.data.allowedKinds || [];
+        for (const kind of allowed) {
+          const option = document.createElement('option');
+          option.value = kind;
+          option.textContent = label(kind);
+          kindSelect.append(option);
+        }
+        tagsInput.placeholder = `Min price: $${(resp.data.minPriceMinor / 100).toFixed(2)} PKR`;
+      }
+    } catch {}
+  });
+
+  // Initialize kind options from first category
+  if (state.categories.length > 0) {
+    const first = state.categories[0];
+    kindSelect.replaceChildren();
+    const allowed = first.allowedKinds || [];
+    for (const kind of allowed) {
+      const option = document.createElement('option');
+      option.value = kind;
+      option.textContent = label(kind);
+      kindSelect.append(option);
+    }
+    tagsInput.placeholder = `Min price: $${(first.minPriceMinor / 100).toFixed(2)} PKR`;
   }
 
+  // Populate kind select from enum list (fallback)
   const kinds = [
     'SOURCE_CODE', 'WEBSITE_TEMPLATE', 'SCRIPT_AUTOMATION', 'PLUGIN_EXTENSION',
     'API_TOOL', 'SOFTWARE_APP', 'MINECRAFT_RESOURCE', 'GAME_ASSET', 'UI_KIT', 'GRAPHICS', 'OTHER'
@@ -220,6 +273,12 @@ async function openWizard(existing) {
     option.value = kind;
     option.textContent = label(kind);
     kindSelect.append(option);
+  }
+
+  const presetCategory = new URLSearchParams(window.location.search).get('category');
+  if (presetCategory && state.categories.some((category) => category.id === presetCategory)) {
+    categorySelect.value = presetCategory;
+    categorySelectW.value = presetCategory;
   }
 
   state.draft = existing ? { id: existing.id } : null;
@@ -241,25 +300,46 @@ async function openWizard(existing) {
       set('price', (full.priceMinor / 100).toFixed(2));
       set('tags', (full.tags ?? []).join(', '));
       el('upload-step').hidden = false;
-      el('wizard-step').textContent = 'Step 2 of 3';
+      el('wizard-step').textContent = 'Step 2 of 4';
       bindUploads();
     }
   }
 
+  // Auto-generate tags from kind
+  kindSelect.addEventListener('change', () => {
+    const kind = kindSelect.value;
+    if (kind) {
+      tagsInput.value = kind === 'SOURCE_CODE' ? 'code, repo, source' :
+                       kind === 'WEBSITE_TEMPLATE' ? 'template, html, css' :
+                       kind === 'PLUGIN_EXTENSION' ? 'plugin, extension' :
+                       kind === 'SCRIPT_AUTOMATION' ? 'script, automation' :
+                       kind === 'API_TOOL' ? 'api, tool' :
+                       kind === 'SOFTWARE_APP' ? 'software, app' :
+                       kind === 'MINECRAFT_RESOURCE' ? 'minecraft, resource' :
+                       kind === 'GAME_ASSET' ? 'game, asset' :
+                       kind === 'UI_KIT' ? 'ui, kit' :
+                       kind === 'GRAPHICS' ? 'graphics, image' : 'other';
+    }
+  });
+
   form.onsubmit = async (event) => {
     event.preventDefault();
-    const data = new FormData(form);
     const price = Math.round(Number(data.get('price')) * 100);
+    const title = data.get('title') || '';
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+    const dataObj = new FormData(form);
+    const priceVal = Math.round(Number(dataObj.get('price')) * 100);
 
     const payload = {
-      title: data.get('title'),
-      summary: data.get('summary'),
-      description: data.get('description'),
-      categoryId: data.get('categoryId'),
-      kind: data.get('kind'),
-      license: data.get('license'),
-      priceMinor: price,
-      tags: String(data.get('tags') || '')
+      title: dataObj.get('title'),
+      summary: dataObj.get('summary'),
+      description: dataObj.get('description'),
+      categoryId: dataObj.get('categoryId'),
+      kind: dataObj.get('kind'),
+      license: dataObj.get('license'),
+      priceMinor: priceVal,
+      tags: String(dataObj.get('tags') || '')
         .split(',')
         .map((tag) => tag.trim())
         .filter(Boolean)
@@ -276,7 +356,7 @@ async function openWizard(existing) {
       state.draft = product;
       toast(editing ? 'Draft updated' : 'Draft saved — now attach the files');
       el('upload-step').hidden = false;
-      el('wizard-step').textContent = 'Step 2 of 3';
+      el('wizard-step').textContent = 'Step 2 of 4';
       bindUploads();
     } catch (error) {
       toast(error.message || 'Could not save draft', 'err');
@@ -289,9 +369,11 @@ function bindUploads() {
   el('upload-step').dataset.bound = '1';
 
   el('file-input').addEventListener('change', async (event) => {
-    const file = event.target.files?.[0];
-    if (!file || !state.draft) return;
-    await upload(file, 'file');
+    const files = event.target.files;
+    if (!files || files.length === 0 || !state.draft) return;
+    for (const file of files) {
+      await upload(file, 'file');
+    }
   });
 
   el('preview-input').addEventListener('change', async (event) => {
@@ -342,7 +424,7 @@ async function upload(file, purpose) {
 
     status.textContent = `${file.name} uploaded.`;
     el('submit-review').disabled = false;
-    el('wizard-step').textContent = 'Step 3 of 3';
+    el('wizard-step').textContent = 'Step 3 of 4';
     toast('File verified in storage');
   } catch (error) {
     status.textContent = error.message || 'Upload failed';

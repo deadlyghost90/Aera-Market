@@ -1,7 +1,10 @@
-import { api } from '../core/api.js';
-import { mountShell, money, label, toast } from '../core/shell.js';
+import { mountAdmin, api, money, label, toast } from '../core/admin.js';
 
-const session = await mountShell('/admin-review.html');
+const { admin } = await mountAdmin('/admin-review.html', {
+  title: 'Review queue',
+  meta: 'Check the automated report, then approve, request changes or reject with a reason.'
+});
+
 const queue = document.getElementById('queue');
 const empty = document.getElementById('empty');
 const count = document.getElementById('queue-count');
@@ -9,11 +12,7 @@ const tabs = document.getElementById('status-tabs');
 
 let status = 'PENDING_REVIEW';
 
-if (!session) {
-  window.location.assign('/login.html?next=/admin-review.html');
-} else if (session.role !== 'ADMIN') {
-  document.getElementById('forbidden').hidden = false;
-} else {
+if (admin) {
   tabs.addEventListener('click', (event) => {
     const button = event.target.closest('[data-status]');
     if (!button) return;

@@ -1,9 +1,13 @@
-import { api } from '../core/api.js';
-import { mountShell, money, toast } from '../core/shell.js';
+import { mountAdmin, api, money, toast } from '../core/admin.js';
 
-const session = await mountShell('/admin-categories.html');
-const rows = document.getElementById('rows');
-const table = document.getElementById('table');
+const { session, admin } = await mountAdmin('/admin-categories.html', {
+  title: 'Categories',
+  meta: 'Each category decides which product types, file types and prices are accepted.',
+  actions: [{ href: '/admin-review.html', label: 'Review queue' }]
+});
+
+const grid = document.getElementById('grid');
+const empty = document.getElementById('empty');
 const statusText = document.getElementById('status');
 const createCard = document.getElementById('create-card');
 const kindsSelect = document.getElementById('kinds');
@@ -13,11 +17,7 @@ const KINDS = [
   'API_TOOL', 'SOFTWARE_APP', 'MINECRAFT_RESOURCE', 'GAME_ASSET', 'UI_KIT', 'GRAPHICS', 'OTHER'
 ];
 
-if (!session) {
-  window.location.assign('/login.html?next=/admin-categories.html');
-} else if (session.role !== 'ADMIN') {
-  document.getElementById('forbidden').hidden = false;
-} else {
+if (admin) {
   for (const kind of KINDS) {
     const option = document.createElement('option');
     option.value = kind;
@@ -35,53 +35,62 @@ async function load() {
 
   if (!categories) {
     statusText.textContent = 'Could not load categories.';
+    empty.hidden = false;
     return;
   }
 
   statusText.textContent = `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`;
-  table.hidden = categories.length === 0;
-  rows.replaceChildren();
+  empty.hidden = categories.length > 0;
+  grid.replaceChildren();
 
   for (const category of categories) {
-    rows.append(row(category));
+    grid.append(card(category));
   }
 }
 
-function row(category) {
-  const tr = document.createElement('tr');
+function card(category) {
+  const node = document.createElement('article');
+  node.className = 'card card-elevated';
 
-  const name = document.createElement('td');
-  const strong = document.createElement('strong');
-  strong.textContent = category.name;
+  const head = document.createElement('div');
+  head.className = 'spread';
+
+  const left = document.createElement('div');
+  const name = document.createElement('h3');
+  name.textContent = category.name;
   const slug = document.createElement('div');
   slug.className = 'mono muted small';
   slug.textContent = category.slug;
-  name.append(strong, slug);
+  left.append(name, slug);
 
-  const kinds = document.createElement('td');
-  kinds.className = 'small muted';
-  kinds.textContent = category.allowedKinds.map((kind) => kind.replace(/_/g, ' ').toLowerCase()).join(', ');
-
-  const files = document.createElement('td');
-  files.className = 'small muted';
-  files.textContent = category.allowedExtensions.join(', ');
-
-  const size = document.createElement('td');
-  size.textContent = `${category.maxFileMb} MB`;
-
-  const price = document.createElement('td');
-  price.textContent = money(category.minPriceMinor);
-
-  const sort = document.createElement('td');
-  sort.textContent = String(category.sort);
-
-  const state = document.createElement('td');
   const badge = document.createElement('span');
   badge.className = category.active ? 'badge badge-ok' : 'badge badge-bad';
   badge.textContent = category.active ? 'Active' : 'Hidden';
-  state.append(badge);
+  head.append(left, badge);
 
-  const action = document.createElement('td');
+  const desc = document.createElement('p');
+  desc.className = 'muted small mt-2';
+  desc.textContent = category.description;
+
+  const facts = document.createElement('dl');
+  facts.className = 'summary-list mt-2';
+  for (const [term, value] of [
+    ['Types', category.allowedKinds.map((kind) => kind.replace(/_/g, ' ').toLowerCase()).join(', ')],
+    ['Files', category.allowedExtensions.join(', ')],
+    ['Max size', `${category.maxFileMb} MB`],
+    ['Min price', money(category.minPriceMinor)],
+    ['Order', String(category.sort)]
+  ]) {
+    facts.append(
+      document.createElement('dt'),
+      Object.assign(document.createElement('dd'), { textContent: value })
+    );
+    facts.firstChild.textContent = term;
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'admin-row-actions mt-2';
+
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'btn btn-sm';
@@ -100,10 +109,15 @@ function row(category) {
       toast(error.message || 'Could not update the category', 'err');
     }
   });
-  action.append(toggle);
 
-  tr.append(name, kinds, files, size, price, sort, state, action);
-  return tr;
+  const addProduct = document.createElement('a');
+  addProduct.href = '/seller-dashboard.html?category=' + encodeURIComponent(category.id);
+  addProduct.className = 'btn btn-ghost btn-sm';
+  addProduct.textContent = 'Add product';
+
+  actions.append(toggle, addProduct);
+  node.append(head, desc, facts, actions);
+  return node;
 }
 
 function bindCreate() {

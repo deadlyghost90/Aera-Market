@@ -16,8 +16,19 @@ const problems = [];
 const notes = [];
 
 // Ids that a shared script looks up defensively (guarded by an if-check) and
-// therefore are expected to be absent on some pages.
-const OPTIONAL_IDS = new Set(['login-form', 'register-form', 'toast-host']);
+// therefore are expected to be absent on some pages. auth.js is included on
+// both login.html and register.html, so the register-only and login-only ids
+// are legitimately absent on the other page.
+const OPTIONAL_IDS = new Set([
+  'login-form',
+  'register-form',
+  'toast-host',
+  'login-btn',
+  'register-btn',
+  'strength-meter',
+  'strength-label',
+  'reg-password'
+]);
 
 const htmlFiles = readdirSync(root).filter((file) => file.endsWith('.html'));
 

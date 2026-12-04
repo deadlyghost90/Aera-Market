@@ -6,16 +6,20 @@ await mountShell('/explore.html');
 
 const grid = document.getElementById('results');
 const chips = document.getElementById('filter-chips');
-const count = document.getElementById('result-count');
+const count = document.getElementById('results-count');
 const searchForm = document.getElementById('filter-form');
 const searchInput = document.getElementById('filter-q');
+const kindSelect = document.getElementById('filter-kind');
 const sortSelect = document.getElementById('filter-sort');
 
 const params = new URLSearchParams(window.location.search);
 let categoryId = params.get('category') ?? '';
 let search = params.get('q') ?? '';
+let kind = params.get('kind') ?? '';
 let sort = params.get('sort') ?? 'created-desc';
 searchInput.value = search;
+if (kindSelect && kind) kindSelect.value = kind;
+if (sortSelect && !sortSelect.querySelector(`option[value="${sort}"]`)) sort = 'created-desc';
 sortSelect.value = sort;
 
 const categories = await api('/api/categories').catch(() => []);
@@ -53,7 +57,7 @@ function applySort(products) {
   if (sort === 'price-asc') list.sort((a, b) => a.priceMinor - b.priceMinor);
   else if (sort === 'price-desc') list.sort((a, b) => b.priceMinor - a.priceMinor);
   else if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
-  else list.sort((a, b) => (b.approvedAt?.seconds ?? 0) - (a.approvedAt?.seconds ?? 0));
+  else list.sort((a, b) => (b.approvedAt ?? 0) - (a.approvedAt ?? 0));
   return list;
 }
 
@@ -64,6 +68,7 @@ async function load() {
   const query = new URLSearchParams();
   if (categoryId) query.set('category', categoryId);
   if (search) query.set('q', search);
+  if (kind) query.set('kind', kind);
   query.set('limit', '48');
 
   const url = new URL(window.location.href);
@@ -88,6 +93,12 @@ async function load() {
 searchForm?.addEventListener('submit', (event) => {
   event.preventDefault();
   search = searchInput.value.trim();
+  kind = kindSelect?.value ?? '';
+  void load();
+});
+
+kindSelect?.addEventListener('change', () => {
+  kind = kindSelect.value;
   void load();
 });
 
