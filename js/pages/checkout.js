@@ -42,7 +42,7 @@ try {
   if (!ids.length) { fail('Your cart is empty. Add a product before checkout.'); }
   else {
     const cart = getCart();
-    const quantities = new Map(cart.map((item) => [item.id, item.quantity]));
+    
     products = await Promise.all(ids.map((id) => api(`/api/products/${encodeURIComponent(id)}`)));
     products = products.filter((product) => product.status === 'APPROVED');
     if (!products.length) throw new Error('No available products were found for checkout.');
@@ -52,14 +52,14 @@ try {
       itemsHost.replaceChildren();
       let total = 0;
       for (const product of products) {
-        const qty = cartMode ? (quantities.get(product.id) || 1) : 1;
-        total += product.priceMinor * qty;
+        const qty = 1;
+        total += product.priceMinor;
         const row = document.createElement('div');
         row.className = 'checkout-line';
         const name = document.createElement('span');
-        name.textContent = qty > 1 ? `${product.title} × ${qty}` : product.title;
+        name.textContent = product.title;
         const price = document.createElement('strong');
-        price.textContent = money(product.priceMinor * qty, product.currency);
+        price.textContent = money(product.priceMinor, product.currency);
         row.append(name, price);
         itemsHost.append(row);
       }
