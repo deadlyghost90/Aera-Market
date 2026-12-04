@@ -1,0 +1,112 @@
+/* Aera Market UI refresh — adapted from the uploaded dashboard visual language.
+   Keeps the existing HTML/API architecture; no demo retail data or fake admin metrics. */
+:root{
+  --primary:#56ad82;--primary-60:#218263;--primary-70:#3b9a70;
+  --primary-glow:rgba(86,173,130,.25);--primary-glow-sm:rgba(86,173,130,.11);
+  --secondary:#222b2c;--tertiary:#667372;
+  --neutral:#f7f9fa;--neutral-90:#fff;--neutral-80:#edf2f1;--neutral-70:#e1e8e6;
+  --surface:#fff;--on-surface:#123f3e;
+  --rounded-sm:6px;--rounded-md:10px;--rounded-lg:16px;
+  color-scheme:light;
+}
+body{background:#f7f9fa;color:#222b2c}
+h1,h2,h3,h4{color:#123f3e}
+.muted{color:#7f8989}
+.site-header{background:rgba(255,255,255,.9);border-bottom:1px solid #e4e8e7;box-shadow:0 3px 18px rgba(18,63,62,.035)}
+.site-header .container{min-height:76px}
+.brand{color:#123f3e;font-weight:800;letter-spacing:-.04em}
+.brand-mark{background:#56ad82;box-shadow:0 0 0 5px rgba(86,173,130,.12)}
+.nav-links{gap:10px}
+.nav-link{color:#596765;border-radius:9px;padding:9px 12px;font-weight:600}
+.nav-link:hover,.nav-link[aria-current=page]{background:#e8f7e6;color:#176d50}
+.btn-primary{background:#218263;border-color:#218263;color:#fff}
+.btn-primary:hover{background:#176d50;border-color:#176d50}
+.btn-ghost,.btn:not(.btn-primary){border-radius:9px}
+.hero-atmosphere{background:radial-gradient(ellipse at 80% 18%,rgba(86,173,130,.13),transparent 42%),linear-gradient(180deg,#fff 0%,#f7f9fa 100%)}
+.hero-orb--primary{background:#56ad82;opacity:.14}
+.hero-orb--secondary{background:#b9e3ad;opacity:.2}
+.hero-orb--accent{background:#56ad82;opacity:.08}
+.hero-search{background:#fff;border-color:#dfe8e4;box-shadow:0 8px 28px rgba(18,63,62,.06)}
+.hero-search input{color:#222b2c}
+.hero-eyebrow,.eyebrow--glow{color:#218263}
+.hero-meta{color:#71807c}
+.hero-meta span::before{background:#56ad82}
+.marquee{border-color:#e1e8e6}
+.marquee-item{color:#73817d}
+.marquee-item::before{background:#56ad82}
+.hero-stats--premium{background:#fff;border:1px solid #e1e8e6;border-radius:14px;box-shadow:0 8px 30px rgba(18,63,62,.045)}
+.hero-stat--premium{border-color:#e1e8e6}
+.hero-stat--premium strong{color:#123f3e}
+.hero-stat--premium span{color:#7f8989}
+.divider-glow{background:linear-gradient(90deg,transparent,#c9dfd3,transparent)}
+.chip,.chip--premium{background:#fff;border:1px solid #dfe8e4;color:#45635a}
+.chip:hover,.chip[aria-pressed=true]{background:#e8f7e6;border-color:#56ad82;color:#176d50}
+.product-card,.product-card--premium{background:#fff;border:1px solid #e1e8e6;border-radius:13px;box-shadow:0 5px 20px rgba(18,63,62,.045)}
+.product-card--premium:hover{border-color:#8bc8a7;box-shadow:0 14px 34px rgba(18,63,62,.1)}
+.product-thumb--premium{background:#edf4f0}
+.product-thumb--premium::after{background:linear-gradient(to top,rgba(18,63,62,.12),transparent 55%)}
+.product-body--premium{background:#fff}
+.product-title{color:#123f3e}
+.product-meta{color:#7f8989}
+.product-price{color:#218263}
+.card,.card--premium,.glass,.glass-bright{background:rgba(255,255,255,.88);border:1px solid #e1e8e6;color:#222b2c;box-shadow:0 8px 28px rgba(18,63,62,.055);backdrop-filter:blur(16px)}
+.glass-bright{background:rgba(255,255,255,.94)}
+.card h1,.card h2,.card h3{color:#123f3e}
+input,select,textarea{background:#fff;color:#222b2c;border:1px solid #dfe8e4;border-radius:8px}
+input:focus,select:focus,textarea:focus{border-color:#56ad82;box-shadow:0 0 0 3px rgba(86,173,130,.12);outline:0}
+.form .field input,.form .field textarea{background:#fff}
+.data-table th{background:#edf6f0;color:#315b4b}
+.data-table td{border-color:#e8eeeb}
+.data-table tr:hover td{background:#f8fbf9}
+.badge{background:#edf2f1;color:#52635d}
+.badge-ok{background:#e5f6eb;color:#218263}
+.badge-warn{background:#fff4d9;color:#926b12}
+.badge-bad{background:#fde9e9;color:#b43e43}
+.site-footer{background:#fff;border-top:1px solid #e1e8e6;color:#73817d}
+.search-hero--premium{background:radial-gradient(ellipse at 80% 15%,rgba(86,173,130,.13),transparent 45%),#fff}
+.sticky-filter{background:rgba(255,255,255,.9);border-block:1px solid #e1e8e6}
+.gallery,.gallery-main--premium{background:#edf4f0;border-color:#e1e8e6}
+.tab--premium{color:#71807c}
+.tab--premium[aria-selected=true]{color:#176d50;border-color:#56ad82}
+.tab-panel{color:#46534f}
+.summary-list dt{color:#7f8989}
+.summary-list dd{color:#123f3e}
+.seller-avatar--premium{background:#e8f7e6;color:#176d50}
+.toast{box-shadow:0 10px 28px rgba(18,63,62,.16)}
+/* Creator and admin workspace: mint-accent dashboard language from the uploaded UI. */
+.admin-root{background:#f7f9fa;color:#222b2c}
+.admin-sidebar{background:#fff;border-color:#e1e8e6}
+.admin-brand{color:#123f3e}
+.admin-nav-group>span{color:#8a9692}
+.admin-nav-link{color:#5d6c67}
+.admin-nav-link:hover{background:#f2f7f4}
+.admin-nav-link[aria-current=page]{background:#e8f7e6;color:#176d50}
+.admin-nav-icon{color:#71807c}
+.admin-foot{border-color:#e1e8e6}
+.admin-user{background:#f7f9fa;border-color:#e1e8e6}
+.admin-user-avatar{background:#56ad82;color:#fff}
+.admin-user-role{color:#7f8989}
+.admin-back{color:#40564d;border-color:#e1e8e6}
+.admin-back:hover{background:#f2f7f4;border-color:#a8cbb8}
+.admin-topbar{background:rgba(255,255,255,.92);border-color:#e1e8e6}
+.admin-title{color:#123f3e}
+.admin-title-meta{color:#7f8989}
+.admin-content{color:#222b2c}
+.kpi,.admin-table-card{background:#fff;border-color:#e1e8e6;box-shadow:0 5px 20px rgba(18,63,62,.045)}
+.kpi-dt,.kpi-sub{color:#7f8989}
+.kpi-dd{color:#123f3e}
+.admin-table-card .data-table th{background:#edf6f0}
+.stat{background:#fff;border:1px solid #e1e8e6;border-radius:12px}
+.stat dt{color:#7f8989}
+.stat dd{color:#123f3e}
+@media(max-width:760px){
+ .container{padding-inline:18px}
+ .site-header .container{gap:10px}
+ .nav-links{gap:3px}
+ .nav-link{padding:8px}
+ .admin-root{grid-template-columns:1fr}
+ .admin-sidebar{position:fixed;z-index:80;left:0;top:0;bottom:0;width:264px;transform:translateX(-105%);transition:transform .2s ease}
+ .admin-root[data-sidebar-open] .admin-sidebar{transform:translateX(0)}
+ .admin-topbar{padding:14px 16px}
+ .admin-content{padding:20px 16px 48px}
+}
