@@ -1,4 +1,4 @@
-﻿import { currentSession, api } from './api.js';
+import { currentSession, api } from './api.js';
 
 /** Formats integer minor units as PKR. */
 export function money(amountMinor, currency = 'PKR') {
@@ -66,6 +66,15 @@ export function toast(message, type = 'ok') {
   window.setTimeout(() => node.remove(), 4200);
 }
 
+function ensureAeraStyles() {
+  if (document.querySelector('link[data-aera-ui]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/css/aera-ui.css';
+  link.dataset.aeraUi = 'true';
+  document.head.append(link);
+}
+
 function navLink(href, text, active) {
   const link = document.createElement('a');
   link.className = 'nav-link';
@@ -79,6 +88,7 @@ function navLink(href, text, active) {
 export async function mountShell(active = '') {
   const header = document.getElementById('site-header');
   const footer = document.getElementById('site-footer');
+  ensureAeraStyles();
   const session = await currentSession();
 
   if (header) {
@@ -97,7 +107,8 @@ export async function mountShell(active = '') {
     nav.className = 'nav-links';
     nav.append(
       navLink('/explore.html', 'Explore', active),
-      navLink('/index.html#how', 'How it works', active)
+      navLink('/index.html#how', 'How it works', active),
+      navLink('/cart.html', 'Cart', active)
     );
 
     if (session) {
@@ -130,6 +141,12 @@ export async function mountShell(active = '') {
     }
 
     wrap.append(brand, nav);
+    const cartLink = nav.querySelector('a[href="/cart.html"]');
+    const updateCartCount = () => {
+      try { const items = JSON.parse(localStorage.getItem('aera-market-cart-v1') || '[]'); const count = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0); cartLink.textContent = count ? `Cart (${count})` : 'Cart'; } catch { cartLink.textContent = 'Cart'; }
+    };
+    updateCartCount();
+    window.addEventListener('aera:cart-updated', updateCartCount);
     header.replaceChildren(wrap);
   }
 

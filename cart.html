@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your cart — Aera Market</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/marketing.css">
+  <link rel="stylesheet" href="/css/premium.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="section">
+    <div class="container">
+      <div class="spread">
+        <div><span class="eyebrow eyebrow--glow">Your selection</span><h1 style="font-size:clamp(34px,5vw,54px)">Shopping cart</h1><p class="muted mt-1">Your digital products, ready when you are.</p></div>
+        <a class="btn btn-ghost" href="/explore.html">Continue exploring</a>
+      </div>
+      <div class="cart-layout mt-3">
+        <section class="card card--premium glass" style="border-radius:16px">
+          <div id="cart-items" class="cart-items"><p class="muted">Loading your cart…</p></div>
+        </section>
+        <aside class="card card--premium glass cart-summary" style="border-radius:16px">
+          <h2 style="font-size:22px">Order summary</h2>
+          <div class="summary-list mt-2"><dt>Items</dt><dd id="cart-count">0</dd><dt>Subtotal</dt><dd id="cart-subtotal">—</dd></div>
+          <div class="divider"></div>
+          <p class="muted small">Taxes or applicable fees are confirmed before payment. Your files unlock after successful payment.</p>
+          <a id="checkout-link" class="btn btn-primary btn-block mt-2" href="/checkout.html?cart=1">Continue to checkout</a>
+          <p id="cart-note" class="muted small mt-2"></p>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module" src="/js/pages/cart.js"></script>
+</body>
+</html>

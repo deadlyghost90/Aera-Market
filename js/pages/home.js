@@ -62,7 +62,8 @@ try {
     stack.replaceChildren();
     for (let i = 0; i < Math.min(3, products.length); i++) {
       const product = products[i];
-      const card = document.createElement('div');
+      const card = document.createElement('a');
+      card.href = `/product.html?id=${encodeURIComponent(product.id)}`;
       card.className = 'stack-card stack-card--premium';
       card.style.marginBottom = i === 0 ? 16 : i === 1 ? 10 : 0;
       card.style.marginLeft = i === 0 ? 0 : i === 1 ? -12 : -24;

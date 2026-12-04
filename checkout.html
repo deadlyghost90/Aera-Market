@@ -5,36 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Checkout — Aera Market</title>
   <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/marketing.css">
+  <link rel="stylesheet" href="/css/premium.css">
 </head>
 <body>
   <header id="site-header"></header>
-
   <main class="section">
     <div class="container narrow">
-      <h1 style="font-size: 1.9rem">Checkout</h1>
-      <p class="muted small mt-1">Confirm the item, then continue to the secure gateway.</p>
-
-      <div class="card mt-3">
+      <span class="eyebrow eyebrow--glow">Secure payment</span>
+      <h1 style="font-size:clamp(34px,5vw,48px)">Checkout</h1>
+      <p class="muted small mt-1">Review your digital products before continuing.</p>
+      <div class="card card--premium glass mt-3" style="border-radius:16px">
         <p id="status" class="muted">Loading…</p>
-
         <div id="actions" hidden>
-          <dl class="summary-list mt-2">
-            <dt>Product</dt><dd id="product-name"></dd>
-            <dt>Price</dt><dd id="product-price"></dd>
-            <dt>Platform fee</dt><dd id="commission-label"></dd>
-          </dl>
+          <div id="checkout-items" class="checkout-items mt-2"></div>
           <div class="divider"></div>
-          <button id="pay-button" class="btn btn-primary btn-block" type="button">Pay with Safepay</button>
-          <p id="pay-note" class="small muted mt-2">
-            You will be redirected to the gateway's secure checkout. Aera never sees your card details.
-          </p>
+          <dl class="summary-list"><dt>Total</dt><dd id="checkout-total"></dd><dt>Platform fee</dt><dd id="commission-label"></dd></dl>
+          <button id="pay-button" class="btn btn-primary btn-block mt-2" type="button">Continue to payment</button>
+          <p id="pay-note" class="small muted mt-2">You will be redirected to the secure payment gateway. Aera never sees your card details.</p>
         </div>
       </div>
-
-      <p class="small muted mt-3"><a href="/explore.html">← Keep browsing</a></p>
+      <p class="small muted mt-3"><a href="/cart.html">← Back to cart</a></p>
     </div>
   </main>
-
   <footer id="site-footer"></footer>
   <script type="module" src="/js/pages/checkout.js"></script>
 </body>
