@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"Aeramarket Store"},{"path":"/dashboard","title":"Customers"},{"path":"/orders","title":"Order Management"},{"path":"/categories","title":"Categories"},{"path":"/transactions","title":"Transaction"},{"path":"/add-product","title":"Add Product"},{"path":"/admin","title":"Admin role"}]}
