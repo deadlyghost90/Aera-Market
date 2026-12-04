@@ -41,7 +41,7 @@ export function productCard(product, options = {}) {
 
   // Optional "new" badge for recently added products
   if (options.showBadge && product.createdAt) {
-    const daysSince = Math.floor((Date.now() - new Date(product.createdAt.seconds * 1000).getTime()) / 86400000);
+    const daysSince = Math.floor((Date.now() - Number(product.createdAt)) / 86400000);
     if (daysSince <= 7) {
       const badge = document.createElement('span');
       badge.className = 'product-badge-new';

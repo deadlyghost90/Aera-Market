@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customers — Aera Market</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div id="admin-shell"></div>
+
+  <main>
+    <p class="alert alert-bad mt-1" id="forbidden" hidden>
+      Administrator access is required for this page.
+    </p>
+
+    <p id="status" class="muted small mt-1">Loading…</p>
+
+    <div class="admin-table-card mt-2">
+      <table class="data-table" id="users-table" hidden>
+        <thead>
+          <tr>
+            <th>Account</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Joined</th>
+          </tr>
+        </thead>
+        <tbody id="users-body"></tbody>
+      </table>
+      <p class="empty" id="users-empty" hidden>No user records found.</p>
+    </div>
+
+    <div class="admin-note mt-3">
+      Role and status changes apply immediately. The server refuses to remove your own
+      administrator role, so a self-demotion attempt will be rejected.
+    </div>
+  </main>
+
+  <script type="module" src="/js/pages/admin-customers.js"></script>
+</body>
+</html>

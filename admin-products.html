@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Products — Aera Market</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div id="admin-shell"></div>
+
+  <main>
+    <p class="alert alert-bad mt-1" id="forbidden" hidden>
+      Administrator access is required for this page.
+    </p>
+
+    <div class="chips mt-1" id="status-tabs">
+      <button class="chip" type="button" data-status="PENDING_REVIEW" aria-pressed="true">Pending</button>
+      <button class="chip" type="button" data-status="DRAFT" aria-pressed="false">Draft</button>
+      <button class="chip" type="button" data-status="CHANGES_REQUESTED" aria-pressed="false">Changes requested</button>
+      <button class="chip" type="button" data-status="APPROVED" aria-pressed="false">Approved</button>
+      <button class="chip" type="button" data-status="REJECTED" aria-pressed="false">Rejected</button>
+      <button class="chip" type="button" data-status="SUSPENDED" aria-pressed="false">Suspended</button>
+    </div>
+
+    <div class="row mt-2" style="align-items:center">
+      <label class="field" style="flex:1"><span>Search</span>
+        <input type="search" id="filter-search" placeholder="Title, author or product ID">
+      </label>
+      <a class="btn btn-primary btn-sm" href="/admin-review.html">Review queue</a>
+    </div>
+
+    <p id="status" class="muted small mt-2">Loading…</p>
+
+    <div class="admin-table-card mt-2">
+      <table class="data-table" id="products-table" hidden>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="products-body"></tbody>
+      </table>
+      <p class="empty" id="products-empty" hidden>No products match the current filter.</p>
+    </div>
+
+    <div class="row mt-2" style="justify-content:space-between" id="pagination" hidden>
+      <button class="btn btn-sm" type="button" id="page-prev">← Previous</button>
+      <span class="muted small" id="page-label">1 / 1</span>
+      <button class="btn btn-sm" type="button" id="page-next">Next →</button>
+    </div>
+  </main>
+
+  <script type="module" src="/js/pages/admin-products.js"></script>
+</body>
+</html>

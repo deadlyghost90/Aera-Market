@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Storefront — Aera Market</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div id="admin-shell"></div>
+
+  <main>
+    <p class="alert alert-bad mt-1" id="forbidden" hidden>
+      Administrator access is required for this page.
+    </p>
+
+    <div class="sf-layout mt-2">
+      <section class="sf-preview" id="preview" data-theme="dark" aria-label="Storefront preview">
+        <div class="sf-preview-bar">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Aera Market</span>
+          <span class="sf-preview-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        </div>
+        <div class="sf-preview-body">
+          <div class="sf-preview-hero">
+            <h3>Summer Styles Sale</h3>
+            <p>Handpicked gear from independent sellers across the platform.</p>
+            <span class="btn btn-sm">Shop now</span>
+          </div>
+          <div class="sf-preview-grid">
+            <div class="sf-preview-card">
+              <div class="thumb"></div>
+              <div class="body"><strong>Canvas Field Tote</strong>4.6 · 128 sales</div>
+            </div>
+            <div class="sf-preview-card">
+              <div class="thumb"></div>
+              <div class="body"><strong>Alpine Bottle</strong>4.8 · 96 sales</div>
+            </div>
+            <div class="sf-preview-card">
+              <div class="thumb"></div>
+              <div class="body"><strong>Drift Poster</strong>4.2 · 41 sales</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="stack" style="gap:16px">
+        <div class="admin-table-card" style="padding:16px">
+          <h3 style="margin:0 0 4px">Theme</h3>
+          <p class="muted small">Preview the storefront in either surface.</p>
+          <div class="chips" id="theme-chips" role="group" aria-label="Storefront theme">
+            <button class="chip" type="button" data-theme="dark" aria-pressed="true">Dark</button>
+            <button class="chip" type="button" data-theme="light" aria-pressed="false">Light</button>
+          </div>
+        </div>
+
+        <div class="admin-table-card" style="padding:16px">
+          <h3 style="margin:0 0 4px">Accent</h3>
+          <p class="muted small">The hue used for buttons, hero glows and thumbnails.</p>
+          <div class="chips" id="accent-chips" role="group" aria-label="Storefront accent">
+            <button class="chip" type="button" data-accent="default" aria-pressed="true">Lime</button>
+            <button class="chip" type="button" data-accent="classic" aria-pressed="false">Classic</button>
+            <button class="chip" type="button" data-accent="violet" aria-pressed="false">Violet</button>
+            <button class="chip" type="button" data-accent="ocean" aria-pressed="false">Ocean</button>
+          </div>
+        </div>
+
+        <div class="admin-table-card" style="padding:16px">
+          <h3 style="margin:0 0 4px">Layout</h3>
+          <p class="muted small">Content width of the storefront shell.</p>
+          <div class="chips" id="layout-chips" role="group" aria-label="Storefront layout">
+            <button class="chip" type="button" data-layout="wide" aria-pressed="true">Wide</button>
+            <button class="chip" type="button" data-layout="narrow" aria-pressed="false">Narrow</button>
+          </div>
+        </div>
+
+        <div class="admin-table-card" style="padding:16px">
+          <button class="btn btn-sm" type="button" id="reset-appearance">Reset to defaults</button>
+        </div>
+
+        <div class="admin-note" id="status">
+          Appearance settings are a live preview only. They apply to this browser and
+          are saved locally; they do not change the public storefront.
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="/js/pages/admin-storefront.js"></script>
+</body>
+</html>
