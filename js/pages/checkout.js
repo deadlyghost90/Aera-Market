@@ -44,7 +44,7 @@ try {
     const cart = getCart();
     
     products = await Promise.all(ids.map((id) => api(`/api/products/${encodeURIComponent(id)}`)));
-    products = products.filter((product) => product.status === 'APPROVED');
+
     if (!products.length) throw new Error('No available products were found for checkout.');
     const config = await api('/api/config/public');
     if (!config.paymentsEnabled) fail('Payments are temporarily unavailable.');
@@ -52,7 +52,6 @@ try {
       itemsHost.replaceChildren();
       let total = 0;
       for (const product of products) {
-        const qty = 1;
         total += product.priceMinor;
         const row = document.createElement('div');
         row.className = 'checkout-line';
