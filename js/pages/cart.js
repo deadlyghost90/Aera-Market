@@ -73,7 +73,7 @@ function render() {
 try {
   const ids = [...new Set(getCart().map((item) => item.id))];
   products = await Promise.all(ids.map((id) => api(`/api/products/${encodeURIComponent(id)}`).catch(() => null)));
-  products = products.filter((product) => product && product.status === 'APPROVED');
+  products = products.filter(Boolean);
   const validIds = new Set(products.map((product) => product.id));
   for (const item of getCart()) if (!validIds.has(item.id)) removeCartItem(item.id);
   render();
