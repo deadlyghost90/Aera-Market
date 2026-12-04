@@ -1,12 +1,12 @@
 import { api, currentSession, redirectToLogin } from '../core/api.js';
 import { mountShell, money, label, toast } from '../core/shell.js';
-import { productCard } from '../core/catalog.js';
+import { productCard } from '../core/catalog.js';\nimport { addCartItem } from '../core/cart.js';
 
 await mountShell();
 
 const id = new URLSearchParams(window.location.search).get('id');
 const buyButton = document.getElementById('buy');
-const note = document.getElementById('buy-note');
+const note = document.getElementById('buy-note');\nconst addToCartButton = document.getElementById('add-to-cart');
 
 function fail(message) {
   document.getElementById('title').textContent = 'Product unavailable';
@@ -88,7 +88,7 @@ if (!id) {
     document.getElementById('seller-initial').textContent = author.slice(0, 1).toUpperCase();
     document.getElementById('seller-meta').textContent = `${product.salesCount || 0} sale(s) · reviewed author`;
 
-    buyButton.addEventListener('click', async () => {
+    addToCartButton?.addEventListener('click', () => {\n      addCartItem(product.id);\n      addToCartButton.textContent = 'Added to cart';\n      note.textContent = 'This product is in your cart. You can continue exploring or open your cart.';\n    });\n\n    buyButton.addEventListener('click', async () => {
       const session = await currentSession();
       if (!session) {
         redirectToLogin();
