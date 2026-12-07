@@ -390,7 +390,7 @@ export default function AdminApp() {
   const [error, setError] = useState(null);
   const [active, setActive] = useState('Dashboard');
 
-  const sub = path.replace(/^\/\/?/, '');
+  const sub = path.replace(/^\/admin\/?/, '');
   const title = { '': 'Platform overview', 'customers': 'Customers', 'categories': 'Catalog & categories', 'transactions': 'Transactions', 'add-product': 'Add Products', 'admin-role': 'Admin role' }[sub] || 'Admin';
 
   if (!ready) return <div style={{ padding: 60, color: 'var(--muted)' }}>Loading…</div>;
