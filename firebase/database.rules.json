@@ -2,35 +2,37 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "products": {
-      ".indexOn": ["status", "sellerId", "categoryId", "createdAt"]
-    },
-    "sellers": {
-      ".indexOn": ["status", "createdAt"]
-    },
-    "categories": {
-      ".indexOn": ["sort", "active"]
-    },
-    "orders": {
-      ".indexOn": ["buyerId", "createdAt"]
-    },
-    "payments": {
-      ".indexOn": ["createdAt", "userId", "orderId", "status"]
-    },
-    "refunds": {
-      ".indexOn": ["paymentId", "createdAt"]
-    },
-    "ledger": {
-      ".indexOn": ["paymentId", "sellerId"]
-    },
-    "sellerBalances": {
-      ".indexOn": ["updatedAt"]
-    },
-    "auditLogs": {
-      ".indexOn": ["createdAt"]
-    },
+
     "users": {
-      ".indexOn": ["role", "email"]
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "sellers": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+
+    "categories": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+
+    "categorySlugs": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+
+    "products": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+
+    "orders": {
+      ".read": "auth != null",
+      ".write": "auth != null"
     }
   }
 }
