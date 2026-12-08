@@ -294,3 +294,20 @@
   .sd-page { animation: none; }
   * { transition: none !important; }
 }
+
+/* ---- Auth diagnostics panel (Creator sign-in) ---- */
+.sd-diag-btn {
+  width: 100%; margin: 10px 0 4px; padding: 9px 14px; border-radius: 10px;
+  border: 1px dashed var(--sd-border); background: #fff; color: var(--sd-muted);
+  font: 700 13px Lato; cursor: pointer; transition: border-color .2s, color .2s;
+}
+.sd-diag-btn:hover { border-color: var(--sd-green); color: var(--sd-green); }
+.sd-diag { border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.55; margin: 4px 0 14px; }
+.sd-diag.ok { background: var(--sd-green-soft); border: 1px solid var(--sd-green-line); color: #2f4a3c; }
+.sd-diag.bad { background: #fdf1f1; border: 1px solid #f3c8c9; color: #7c3a3d; }
+.sd-diag-row { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; flex-wrap: wrap; }
+.sd-diag-row .dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; align-self: center; }
+.sd-diag-row .dot.ok { background: #3fae6e; }
+.sd-diag-row .dot.bad { background: #d65656; }
+.sd-diag-row code { background: rgba(0,0,0,.06); border-radius: 6px; padding: 1px 6px; font-size: 11.5px; word-break: break-all; }
+.sd-diag p { margin-top: 8px; opacity: .85; }

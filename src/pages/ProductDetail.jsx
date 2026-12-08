@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useRouter } from '../lib/router.jsx';
 import { useCart, useAuth } from '../lib/index.js';
+import { useMarketLive } from '../lib/live.jsx';
 import { money, pctOff } from '../lib/format.js';
 import ProductCard from '../site/ProductCard.jsx';
 import { Heart, FileDown, ShieldCheck, Zap } from 'lucide-react';
@@ -12,14 +13,28 @@ export default function ProductDetail({ slug }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
   const [added, setAdded] = useState(false);
+  const { products } = useMarketLive();
 
-  useEffect(() => {
-    setData(null); setErr(null);
+  const load = React.useCallback(() => {
     fetch(`/api/products/${encodeURIComponent(slug)}`)
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
       .then(({ ok, d }) => { if (ok) setData(d); else setErr(d.error || 'Product not found.'); })
       .catch(() => setErr('Network error.'));
   }, [slug]);
+
+  useEffect(() => {
+    setData(null); setErr(null);
+    load();
+  }, [load]);
+
+  // Realtime: when the shared snapshot shows THIS product changed (price,
+  // title, publish state), refresh the detail view immediately.
+  const liveP = data && products.find(p => p.id === data.product.id);
+  useEffect(() => {
+    if (!liveP || !data) return;
+    const p = data.product;
+    if (liveP.title !== p.title || liveP.price !== p.price || liveP.compareAtPrice !== p.compareAtPrice) load();
+  }, [liveP && liveP.title, liveP && liveP.price, liveP && liveP.compareAtPrice, data, load]);
 
   if (err) return (
     <main className="container" style={{ padding: '80px var(--gutter)' }}>

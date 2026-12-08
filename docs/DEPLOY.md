@@ -6,11 +6,36 @@ for every `/api/*` request. The seeded product files ship inside the function
 bundle (`server/files/**` via `includeFiles`), so downloads work from cold
 starts with zero configuration.
 
+## 0. Configuration from the repo (`.env` in git)
+
+The environment lives in the repository now, by owner decision — **no Vercel
+env vars are required**:
+
+- **Build (SPA):** Vite automatically loads the root `.env` during
+  `npm run build`, so every `VITE_FIREBASE_*` value is baked into `dist/`.
+- **Runtime (API):** `server/env.mjs` parses the same `.env` inside the
+  serverless bundle (`api/index.mjs` → `server/index.mjs`), so the function
+  gets `FIREBASE_*`, `B2_*`, `ADMIN_*` values from the file.
+- To change configuration: edit `.env`, commit, push — Vercel redeploys.
+
+The committed `.env` intentionally keeps the truly secret lines
+(`B2_APPLICATION_KEY`, `FIREBASE_BACKEND_PASSWORD`, `PADDLE_API_KEY`,
+`PADDLE_WEBHOOK_SECRET`, `PAYONEER_*`, `FIREBASE_SERVICE_ACCOUNT`,
+`FIREBASE_DB_SECRET`) **empty**. Fill those locally or in your private
+deployment copy; if a real secret ever lands in the shared repo, rotate it
+immediately in the provider console.
+
+Admin panel access is bootstrapped from `.env`: set `ADMIN_EMAIL` +
+`ADMIN_PASSWORD` (strong password) and the account is created/synced at API
+boot. No demo logins exist anywhere.
+
 ## 1. One-time setup
 
 1. Push this branch to `main` — Vercel auto-deploys (framework: **Other**;
    everything else comes from `vercel.json`).
-2. In Vercel → Project → Settings → Environment Variables, add:
+2. *(Optional)* a value you do NOT want in the repo can still be added as a
+   Vercel Environment Variable — real `process.env` values win over `.env`
+   (`server/env.mjs` only fills variables that are not already set):
 
    | Variable | Value | Notes |
    |---|---|---|
@@ -24,8 +49,9 @@ starts with zero configuration.
 3. Deploy the RTDB rules (Console → Realtime Database → Rules → paste
    `firebase/database.rules.json` → Publish, **or** `firebase deploy --only
    database` locally). The `/aeraMarket` node allows reads/writes **only** to
-   `auth.token.email === 'backend@aeramarket.app'`; everything else is
-   tightened per docs/INTEGRATION.md.
+   `auth.token.email === 'backend@aeramarket.app'` — with one intentional
+   exception: `/aeraMarket/public` is **world-readable** so every browser can
+   subscribe to the realtime catalog mirror (`useMarketLive`).
 4. Firebase Console → Authentication → Settings → **Authorized domains** →
    add your Vercel domain (`<project>.vercel.app` and any custom domain).
    Without it, browser sign-in is blocked (`REQUESTS_FROM_REFERER_BLOCKED`).

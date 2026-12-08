@@ -1,39 +1,46 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useRouter } from '../lib/router.jsx';
+import React, { useEffect, useMemo, useState } from 'react';
 import ProductCard from '../site/ProductCard.jsx';
+import { useMarketLive } from '../lib/live.jsx';
+import { Link, useRouter } from '../lib/router.jsx';
 import { Search } from 'lucide-react';
 
+/* Browse — filters run against the shared realtime snapshot, so new products,
+   price changes and unpublishes reflect here instantly (no refresh). */
 export default function Browse() {
-  const { search, path } = useRouter();
+  const { search } = useRouter();
   const params = new URLSearchParams(search || '');
+  const { products, categories, ts } = useMarketLive();
   const [q, setQ] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
   const [deals, setDeals] = useState(params.get('deals') === '1');
   const [sort, setSort] = useState(params.get('sort') || 'featured');
-  const [data, setData] = useState({ categories: [], products: [] });
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setQ(params.get('q') || '');
     setCategory(params.get('category') || '');
     setDeals(params.get('deals') === '1');
     setSort(params.get('sort') || 'featured');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
-  useEffect(() => {
-    setLoading(true);
-    const usp = new URLSearchParams();
-    if (q.trim()) usp.set('q', q.trim());
-    if (category) usp.set('category', category);
-    if (deals) usp.set('deals', '1');
-    if (sort) usp.set('sort', sort);
-    fetch('/api/products?' + usp.toString()).then(r => r.json()).then(d => { setData(prev => ({ categories: prev.categories, products: d.products || [] })); setLoading(false); })
-      .catch(() => setLoading(false));
-    if (!data.categories.length) fetch('/api/catalog').then(r => r.json()).then(d => setData(prev => ({ ...prev, categories: d.categories || [] }))).catch(() => {});
-  }, [q, category, deals, sort]);
+  const filtered = useMemo(() => {
+    let items = products;
+    if (q.trim()) {
+      const needle = q.trim().toLowerCase();
+      items = items.filter(p => (p.title + ' ' + p.description + ' ' + p.sellerName).toLowerCase().includes(needle));
+    }
+    if (category) items = items.filter(p => p.categorySlug === category);
+    if (deals) items = items.filter(p => p.compareAtPrice && p.compareAtPrice > p.price);
+    const sorted = [...items];
+    if (sort === 'price-asc') sorted.sort((a, b) => a.price - b.price);
+    else if (sort === 'price-desc') sorted.sort((b, a) => a.price - b.price);
+    else if (sort === 'newest') sorted.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    else sorted.sort((a, b) => (b.featured - a.featured) || (b.downloads - a.downloads) || (new Date(b.createdAt) - new Date(a.createdAt)));
+    return sorted;
+  }, [products, q, category, deals, sort]);
 
   const title = q ? `Results for “${q}”` : category
-    ? (data.categories.find(c => c.slug === category)?.name || 'Catalog')
+    ? (categories.find(c => c.slug === category)?.name || 'Catalog')
     : deals ? 'Deals' : 'All products';
 
   return (
@@ -44,7 +51,7 @@ export default function Browse() {
           <button className={'filter-item' + (!category ? ' on' : '')} onClick={() => setCategory('')}>
             All products
           </button>
-          {data.categories.map(c => (
+          {categories.map(c => (
             <button key={c.slug} className={'filter-item' + (category === c.slug ? ' on' : '')} onClick={() => setCategory(c.slug)}>
               <span>{c.icon} {c.name}</span>
             </button>
@@ -60,7 +67,7 @@ export default function Browse() {
             <div>
               <h1 style={{ font: '700 26px var(--font)', color: 'var(--ink)' }}>{title}</h1>
               <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 4 }}>
-                {loading ? 'Searching…' : `${data.products.length} ${data.products.length === 1 ? 'product' : 'products'}`}
+                {ts === 0 ? 'Connecting…' : `${filtered.length} ${filtered.length === 1 ? 'product' : 'products'} · live catalog`}
               </p>
             </div>
             <div className="sortsel">
@@ -78,16 +85,16 @@ export default function Browse() {
             </div>
           </div>
 
-          {loading ? (
+          {ts === 0 ? (
             <p style={{ color: 'var(--muted)' }}>Loading products…</p>
-          ) : data.products.length === 0 ? (
+          ) : filtered.length === 0 ? (
             <div className="empty-state">
               <p style={{ fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>No products match your filters.</p>
               <p>Try clearing the search or exploring another category.</p>
             </div>
           ) : (
             <div className="product-grid">
-              {data.products.map(p => <ProductCard key={p.id} p={p} />)}
+              {filtered.map(p => <ProductCard key={p.id} p={p} />)}
             </div>
           )}
         </section>

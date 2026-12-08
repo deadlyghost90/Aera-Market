@@ -28,6 +28,10 @@ counters = db.get('meta', {}).get('counters', {})
 categories = db.get('categories', [])
 stores = db.get('stores', [])
 
+# Catalog layout version — bumped when the embedded catalog changes so remote
+# databases (RTDB) upgrade themselves on boot instead of serving stale data.
+SEED_VERSION = 2
+
 missing = [p['fileKey'] for p in products if p.get('fileKey') and p['fileKey'] not in files]
 if missing:
     sys.exit(f'products reference file keys missing from the files map: {missing}')
@@ -55,8 +59,12 @@ const FILES = {clean(files)};
 
 const COUNTERS = {clean(counters)};
 
+// Catalog layout version — bumped when the embedded catalog changes so remote
+// databases (RTDB) upgrade themselves on boot instead of serving stale data.
+export const SEED_VERSION = {SEED_VERSION};
+
 export function seedDb(db) {{
-  db.meta = {{ seededAt: new Date().toISOString(), counters: JSON.parse(JSON.stringify(COUNTERS)) }};
+  db.meta = {{ seededAt: new Date().toISOString(), seedVersion: SEED_VERSION, counters: JSON.parse(JSON.stringify(COUNTERS)) }};
   db.users = JSON.parse(JSON.stringify(USERS));
   db.sessions = {{}};
   db.stores = JSON.parse(JSON.stringify(STORES));

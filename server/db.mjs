@@ -47,8 +47,58 @@ const empty = () => ({
   payouts: [],         // {id,storeId,amount,status,createdAt}
   reviews: [],         // {id,productId,userId,orderId,rating,body,createdAt} - only real verified purchases
   newsletter: [],      // {id,email,createdAt}
-  files: {}            // fileKey -> stored file name (asset served from server/files or uploads)
+  files: {},           // fileKey -> stored file name (asset served from server/files or uploads)
+  public: null         // realtime public mirror (see publicMirror below) — readable by every client
 });
+
+// ---------------------------------------------------------------------------
+// Realtime public mirror.
+// Every save refreshes `db.public` with the publishable subset of the ledger
+// (published products, live stores, categories, the latest real reviews and
+// honest platform stats). It is written INTO the persisted state (file mode)
+// and INTO the RTDB namespace at /aeraMarket/public (rules grant world READ on
+// exactly that subtree), so every browser can subscribe with onValue and get
+// push updates the moment any write happens — real products, real users, real
+// time. Save listeners let the API layer stream the same snapshot over SSE.
+// ---------------------------------------------------------------------------
+const saveListeners = new Set();
+export const onSave = cb => { saveListeners.add(cb); return () => saveListeners.delete(cb); };
+
+function publicReviewStats(productId, reviews) {
+  const rs = reviews.filter(r => r.productId === productId);
+  if (!rs.length) return null;
+  return { count: rs.length, avg: Math.round((rs.reduce((s, r) => s + r.rating, 0) / rs.length) * 10) / 10 };
+}
+
+function publicMirror(d) {
+  const reviews = [...d.reviews]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 12)
+    .map(r => ({ id: r.id, productId: r.productId, rating: r.rating, body: r.body, createdAt: r.createdAt }));
+  const userById = Object.fromEntries(d.users.map(u => [u.id, u]));
+  const products = d.products.filter(p => p.status === 'published').map(p => ({
+    id: p.id, slug: p.slug, title: p.title, description: p.description, categorySlug: p.categorySlug,
+    price: p.price, compareAtPrice: p.compareAtPrice, images: p.images, sellerName: p.sellerName,
+    storeUsername: p.storeUsername, downloads: p.downloads || 0, createdAt: p.createdAt,
+    featured: !!p.featured, reviewStats: publicReviewStats(p.id, d.reviews)
+  }));
+  return {
+    ts: Date.now(),
+    categories: d.categories.map(c => ({ id: c.id, name: c.name, slug: c.slug, icon: c.icon })),
+    products,
+    stores: d.stores.filter(s => s.status === 'live').map(s => ({
+      id: s.id, username: s.username, displayName: s.displayName, bio: s.bio,
+      productCount: products.filter(p => p.storeUsername === s.username).length
+    })),
+    reviews: reviews.map(r => ({ ...r, authorName: (userById[r.userId] || {}).name || 'Verified buyer' })),
+    stats: {
+      products: products.length,
+      stores: d.stores.filter(s => s.status === 'live').length,
+      categories: d.categories.length,
+      downloads: d.products.reduce((s, p) => s + (p.downloads || 0), 0)
+    }
+  };
+}
 
 // ----- Firebase RTDB adapter ----------------------------------------------
 const RTDB_URL = (process.env.FIREBASE_DATABASE_URL || process.env.VITE_FIREBASE_DATABASE_URL || '').replace(/\/+$/, '');
@@ -206,6 +256,22 @@ if (!db.meta.seededAt) {
   const { seedDb } = await import('../scripts/seed-core.mjs');
   seedDb(db);
   if (storageMode === 'rtdb') await rtdbSave(db); // replace the whole namespace so every instance serves the same catalog
+} else if ((db.meta.seedVersion || 0) < 2) {
+  // Catalog upgrade (seed v2 — "everything real" release): refresh the
+  // seed-managed records (categories, products, files) while PRESERVING all
+  // real activity (users, sessions, stores, orders, transactions, payouts,
+  // reviews, newsletter). Listings without an image and with a stub
+  // description are junk test entries and are dropped.
+  const { seedDb, SEED_VERSION } = await import('../scripts/seed-core.mjs');
+  const fresh = seedDb(empty());
+  const junk = p => (!p.images || !p.images.length) && (!p.description || p.description.trim().length < 15);
+  const keepReal = (db.products || []).filter(p => !junk(p) && !fresh.products.some(f => f.id === p.id));
+  db.categories = fresh.categories;
+  db.products = [...fresh.products, ...keepReal];
+  db.files = Object.assign({}, db.files, fresh.files);
+  db.meta.seedVersion = SEED_VERSION;
+  console.log(`Catalog upgraded to seed v${SEED_VERSION}: ${db.products.length} real products (junk/test listings removed).`);
+  if (storageMode === 'rtdb') await rtdbSave(db);
 }
 
 // ----- Persistence ----------------------------------------------------------
@@ -214,6 +280,9 @@ if (!db.meta.seededAt) {
 // order (last write wins per instance; instances are eventually consistent).
 let saveChain = Promise.resolve();
 const save = () => {
+  db.public = publicMirror(db);            // keep the realtime mirror fresh on every write
+  const snapshot = db.public;
+  saveListeners.forEach(cb => { try { cb(snapshot); } catch {} });
   if (storageMode === 'rtdb') {
     saveChain = saveChain
       .then(() => rtdbSave(db))

@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { store, filesDir, uploadsDir, storageMode, bootNote, serverless } from './db.mjs';
+import { store, filesDir, uploadsDir, storageMode, bootNote, serverless, onSave } from './db.mjs';
 import { verifyFirebaseIdToken, firebaseProjectId as FB_PROJECT_ID } from './fb-verify.mjs';
 import { b2Enabled, b2Status, b2UploadTicket, b2Uploaded, b2FileStream, b2Delete } from './b2.mjs';
 
@@ -75,6 +75,29 @@ const reviewStats = productId => {
   const avg = rs.reduce((s, r) => s + r.rating, 0) / rs.length;
   return { count: rs.length, avg: Math.round(avg * 10) / 10 };
 };
+
+// ---------------------------------------------------------------------------
+// Admin bootstrap — REAL credentials, no demo logins. The admin account is
+// created/synced from ADMIN_EMAIL + ADMIN_PASSWORD (see .env). Until the owner
+// sets those, no admin login exists — nothing is hard-coded.
+// ---------------------------------------------------------------------------
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+if (ADMIN_EMAIL && ADMIN_PASSWORD) {
+  const existing = store.findOne('users', u => (u.email || '').toLowerCase() === ADMIN_EMAIL);
+  const passwordHash = hash(ADMIN_PASSWORD);
+  if (!existing) {
+    store.insert('users', {
+      id: store.nextId('users'), email: ADMIN_EMAIL, passwordHash,
+      name: process.env.ADMIN_NAME || 'Aera Admin', role: 'admin', username: null,
+      createdAt: new Date().toISOString()
+    });
+    console.log(`Admin account bootstrapped from environment: ${ADMIN_EMAIL}`);
+  } else if (existing.passwordHash !== passwordHash || existing.role !== 'admin') {
+    store.update('users', existing.id, { passwordHash, role: 'admin' });
+    console.log(`Admin credentials synced from environment: ${ADMIN_EMAIL}`);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Auth
@@ -740,9 +763,48 @@ app.get('/api/platform', (req, res) => res.json({
     configured: Boolean(FB_PROJECT_ID),
     projectId: FB_PROJECT_ID || null,
     emailPasswordProvider: true, // probed via Identity Toolkit on 2026-12-05
-    rtdbPublicReadWarning: true  // shallow read succeeded anonymously on 2026-12-05
+    realtime: {
+      sse: '/api/live',
+      rtdbMirror: 'aeraMarket/public (world-readable by rule — realtime catalog mirror)'
+    }
   }
 }));
+
+// ---------------------------------------------------------------------------
+// Realtime (SSE) — pushes the public catalog snapshot to every connected
+// browser the moment the ledger changes (product published, order paid,
+// review posted…). Complements the RTDB public mirror (/aeraMarket/public,
+// world-readable) which serves the same snapshot via onValue where SSE is
+// unavailable (serverless). The client hook (src/lib/live.js) uses both.
+// ---------------------------------------------------------------------------
+const sseClients = new Set();
+
+app.get('/api/live', (req, res) => {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no'
+  });
+  res.write(`retry: 3000\n\n`);
+  res.write(`data: ${JSON.stringify(store.data.public)}\n\n`);
+  sseClients.add(res);
+  req.on('close', () => sseClients.delete(res));
+});
+
+onSave(snapshot => {
+  const payload = `data: ${JSON.stringify(snapshot)}\n\n`;
+  for (const client of sseClients) {
+    try { client.write(payload); } catch { sseClients.delete(client); }
+  }
+});
+setInterval(() => {
+  for (const client of sseClients) {
+    try { client.write(': ping\n\n'); } catch { sseClients.delete(client); }
+  }
+}, 25000).unref();
+
+if (!store.data.public) store.save(); // rebuild the mirror for legacy databases
 
 export default app;
 

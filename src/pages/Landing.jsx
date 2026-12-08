@@ -2,50 +2,46 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useRouter } from '../lib/router.jsx';
 import { money, pctOff } from '../lib/format.js';
 import { useCart } from '../lib/index.js';
+import { useMarketLive, LiveDot } from '../lib/live.jsx';
 import { Reveal } from '../site/index.js';
-import { ArrowLeft, ArrowRight, ChevronRight, Zap, ShieldCheck, BadgeCheck, Percent } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Zap, ShieldCheck, BadgeCheck, Percent, Store } from 'lucide-react';
 
-/* Landing page — layout, palette and type follow the Figma reference
-   ("E-commerce Landing Page", node 5:797). Content is served by the API;
-   nothing on this page is hard-coded inventory. */
+/* Landing page — layout follows the approved reference shot (dark hero with
+   bold uppercase headline, category tiles row, Trending Product, best deals,
+   best selling, Latest from Creators, real testimonials). ALL content streams
+   from the shared realtime snapshot (src/lib/live.jsx): a product published in
+   the Studio appears here in milliseconds — nothing is hard-coded. */
 
 const HERO_SLIDES = [
-  { kicker: 'Discover the Latest Deals\u00a0\u2013', accent: 'Up to 50% Off!', img: 'photo-1498050108023-c5249f4df085', to: '/browse?deals=1', cta: 'Shop Now' },
-  { kicker: 'Fresh Drops From Creators\u00a0\u2013', accent: 'New Arrivals Weekly!', img: 'photo-1499951360447-b19be8fe80f5', to: '/browse?sort=newest', cta: 'Explore New' },
-  { kicker: 'Everything For Your Stack\u00a0\u2013', accent: 'One Marketplace.', img: 'photo-1461749280684-dccba630e2f6', to: '/browse', cta: 'Start Exploring' }
+  { kicker: 'Fresh drops every week —', accent: 'MORE AND MORE', sub: 'Check out the newest tools, templates and game assets from verified creators.', img: 'photo-1498050108023-c5249f4df085', to: '/browse?sort=newest', cta: 'Shop Now' },
+  { kicker: 'Discover the latest deals —', accent: 'UP TO 50% OFF', sub: 'Limited-time prices on premium digital products. Instant delivery, worldwide.', img: 'photo-1461749280684-dccba630e2f6', to: '/browse?deals=1', cta: 'Grab a Deal' },
+  { kicker: 'Everything for your stack —', accent: 'ONE MARKETPLACE', sub: 'Source code, UI kits, plugins and Minecraft resources — all in one place.', img: 'photo-1499951360447-b19be8fe80f5', to: '/browse', cta: 'Start Exploring' }
 ];
 
 export default function Landing() {
-  const [catalog, setCatalog] = useState({ categories: [], products: [] });
-  const [stores, setStores] = useState([]);
+  const { products, categories, stores, reviews, stats, ts } = useMarketLive();
   const [slide, setSlide] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const loading = ts === 0;
 
-  useEffect(() => {
-    Promise.all([
-      fetch('/api/catalog').then(r => r.json()).catch(() => ({ categories: [], products: [] })),
-      fetch('/api/stores').then(r => r.json()).catch(() => ({ stores: [] }))
-    ]).then(([c, s]) => { setCatalog(c); setStores(s.stores || []); setLoading(false); });
-  }, []);
-
-  const products = catalog.products;
   const featured = useMemo(() => products.filter(p => p.featured), [products]);
   const deals = useMemo(() => products.filter(p => p.compareAtPrice && p.compareAtPrice > p.price), [products]);
-  const trending = useMemo(() => products.filter(p => !p.featured), [products]);
+  const trending = useMemo(() => {
+    const pick = featured[0] ? products.filter(p => p.id !== featured[0].id) : products;
+    return pick.filter(p => !featured.some(f => f.id === p.id)).slice(0, 3);
+  }, [products, featured]);
   const hero = HERO_SLIDES[slide];
 
-  // Bento picks (Figma structure: fashion card / accessory grid / promo stack)
+  // Bento picks (reference structure: spotlight card / mini grid / promo stack)
   const bentoMain = featured[0] || products[0];
   const bentoMiddles = useMemo(() => {
-    const cats = catalog.categories.map(c => c.slug);
     const mid = [];
-    for (const c of cats) { mid.push(...products.filter(p => p.categorySlug === c)); if (mid.length >= 4) break; }
+    for (const c of categories) { mid.push(...products.filter(p => p.categorySlug === c.slug)); if (mid.length >= 4) break; }
     return mid.slice(0, 4);
-  }, [products, catalog]);
+  }, [products, categories]);
   const promoA = featured[1] || products[1];
   const promoB = featured[2] || products[2];
 
-  const catName = slug => (catalog.categories.find(c => c.slug === slug) || {}).name || slug.replace(/-/g, ' ');
+  const catName = slug => (categories.find(c => c.slug === slug) || {}).name || slug.replace(/-/g, ' ');
   const bestSelling = useMemo(
     () => [...products].sort((a, b) => (b.downloads - a.downloads) || (b.featured - a.featured)).slice(0, 8),
     [products]
@@ -53,107 +49,81 @@ export default function Landing() {
 
   return (
     <main>
-      {/* ===================== Hero (Figma: dark teal, 494px, image right w/ gradient) ===================== */}
+      {/* ===================== Hero (dark photo, bold uppercase headline) ===================== */}
       <section className="hero">
         <div className="hero-img" key={'img' + slide} style={{ backgroundImage: `url(https://images.unsplash.com/${hero.img}?auto=format&fit=crop&w=1600&q=80)` }} />
         <div className="container hero-inner">
           <div className="hero-copy">
-            <h1 key={'h1' + slide}>{hero.kicker}<em>{hero.accent}</em></h1>
+            <h1 key={'h1' + slide}>
+              <span className="hero-kicker">{hero.kicker}</span>
+              <em>{hero.accent}</em>
+              <span className="hero-sub">{hero.sub}</span>
+            </h1>
             <Link to={hero.to} className="btn btn-mint" key={'cta' + slide}>{hero.cta} <ArrowRight size={17} /></Link>
           </div>
           <button className="hero-arrow left" onClick={() => setSlide((slide + HERO_SLIDES.length - 1) % HERO_SLIDES.length)} aria-label="Previous slide"><ArrowLeft size={20} /></button>
           <button className="hero-arrow right" onClick={() => setSlide((slide + 1) % HERO_SLIDES.length)} aria-label="Next slide"><ArrowRight size={20} /></button>
           <div className="hero-dots">{HERO_SLIDES.map((_, i) => <i key={i} className={i === slide ? 'on' : ''} onClick={() => setSlide(i)} role="tab" aria-label={`Slide ${i + 1}`} />)}</div>
+          <div className="hero-live"><LiveDot /></div>
         </div>
         <div className="hero-brandstrip">
           <div className="container hero-brandstrip-inner">
             <span className="store-chip ghost">Live creator stores</span>
-            {stores.length === 0 && !loading && <span className="store-chip ghost">Be the first — open your store</span>}
             {stores.map(s => <Link key={s.id} className="store-chip" to={`/creator/${s.username}`}><b>{s.displayName}</b></Link>)}
             <Link className="store-chip ghost" to="/creators">+ Open your store</Link>
           </div>
         </div>
       </section>
 
-      {/* ===================== Trending drops bento ===================== */}
-      <section className="section">
+      {/* ===================== Start exploring now — category tiles row ===================== */}
+      <section className="section" style={{ paddingTop: 44 }}>
         <div className="container">
-          <div className="bento">
-            {bentoMain && (
-              <Reveal className="bento-card" variant="zoom">
-                <h3>{catName(bentoMain.categorySlug)} spotlight</h3>
-                <div className="bento-photo" style={{ backgroundImage: `url(${bentoMain.images[0]})` }} />
-                <Link to={`/product/${bentoMain.slug}`} className="btn btn-mint btn-sm bento-cta">Shop Now</Link>
-              </Reveal>
-            )}
-            <Reveal className="bento-card" variant="zoom" delay={90}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <h3>Tools &amp; templates</h3>
-                <Link to="/browse" className="bento-link">See more</Link>
-              </div>
-              <div className="bento-mini-grid">
-                {bentoMiddles.map(p => (
-                  <Link key={p.id} to={`/product/${p.slug}`} className="bento-mini">
-                    <img src={p.images[0]} alt={p.title} loading="lazy" />
-                    <span>{p.title.length > 26 ? p.title.slice(0, 26) + '…' : p.title}</span>
+          <Reveal className="section-head">
+            <h2>Start exploring now</h2>
+            <Link to="/browse" className="btn btn-outline btn-sm">View All</Link>
+          </Reveal>
+          <div className="cat-grid">
+            {categories.slice(0, 6).map((c, i) => {
+              const sample = products.find(p => p.categorySlug === c.slug);
+              return (
+                <Reveal key={c.slug} delay={i * 60}>
+                  <Link to={`/browse?category=${c.slug}`} className="cat-card">
+                    {sample ? <img src={sample.images[0]} alt={c.name} loading="lazy" /> : <div className="cat-emoji">{c.icon}</div>}
+                    <span>{c.name}</span>
                   </Link>
-                ))}
-                {bentoMiddles.length === 0 && <p className="desc">Catalog is empty — publish the first product from the admin panel.</p>}
-              </div>
-            </Reveal>
-            <div className="bento-stack">
-              {promoA && (
-                <Reveal className="bento-promo" variant="right" delay={140}>
-                  <img src={promoA.images[0]} alt={promoA.title} loading="lazy" />
-                  <div>
-                    {pctOff(promoA.price, promoA.compareAtPrice) && <span className="off-badge">{pctOff(promoA.price, promoA.compareAtPrice)}% OFF</span>}
-                    <b>{promoA.title}</b>
-                    <span className="price">{money(promoA.price)}</span>
-                  </div>
-                  <Link to={`/product/${promoA.slug}`} className="btn btn-teal btn-sm promo-cta">Shop Now</Link>
                 </Reveal>
-              )}
-              {promoB && (
-                <Reveal className="bento-promo" variant="right" delay={220}>
-                  <img src={promoB.images[0]} alt={promoB.title} loading="lazy" />
-                  <div>
-                    <b>{promoB.title}</b>
-                    <span className="price">{money(promoB.price)}</span>
-                  </div>
-                  <Link to={`/product/${promoB.slug}`} className="btn btn-teal btn-sm promo-cta">Shop Now</Link>
-                </Reveal>
-              )}
-              {!promoA && !promoB && <div className="empty-state">Featured promos appear here once the catalog grows.</div>}
-            </div>
+              );
+            })}
+            {loading && <p className="muted">Loading catalog…</p>}
           </div>
         </div>
       </section>
 
-      {/* ===================== Marketplace pulse (real counts from the API) ===================== */}
-      <section className="section" style={{ paddingTop: 34 }}>
+      {/* ===================== Marketplace pulse (real counts from the live ledger) ===================== */}
+      <section className="section" style={{ paddingTop: 8 }}>
         <div className="container">
           <div className="stats-band">
             <Reveal className="stat-g" delay={0}>
-              <div className="num"><CountUp to={products.length} /></div>
+              <div className="num"><CountUp to={(stats && stats.products) || products.length} /></div>
               <small>Digital products</small>
             </Reveal>
             <Reveal className="stat-g" delay={80}>
-              <div className="num"><CountUp to={catalog.categories.length} /></div>
+              <div className="num"><CountUp to={(stats && stats.categories) || categories.length} /></div>
               <small>Curated categories</small>
             </Reveal>
             <Reveal className="stat-g" delay={160}>
-              <div className="num"><CountUp to={stores.length} /></div>
+              <div className="num"><CountUp to={(stats && stats.stores) || stores.length} /></div>
               <small>Live creator stores</small>
             </Reveal>
             <Reveal className="stat-g" delay={240}>
-              <div className="num"><CountUp to={24} /><em>/7</em></div>
-              <small>Instant delivery</small>
+              <div className="num"><CountUp to={(stats && stats.downloads) || 0} /></div>
+              <small>Real downloads served</small>
             </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ===================== Trending Product (Figma heading + View All pill) ===================== */}
+      {/* ===================== Trending Product (reference heading + View All pill) ===================== */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
@@ -161,59 +131,59 @@ export default function Landing() {
             <Link to="/browse" className="btn btn-outline btn-sm">View All</Link>
           </Reveal>
           <div className="product-grid">
-            {products.slice(0, 3).map(p => <TrendCard key={p.id} p={p} />)}
-            {catalog.categories[0] && (
+            {trending.map(p => <TrendCard key={p.id} p={p} />)}
+            {loading && <p className="muted">Loading products…</p>}
+            {categories[0] && !loading && (
               <Reveal className="collection-card" variant="zoom" delay={120}>
-                <h3 style={{ textTransform: 'capitalize' }}>{catalog.categories[0].name} collection</h3>
+                <h3 style={{ textTransform: 'capitalize' }}>{categories[0].name} collection</h3>
                 <div className="collection-items">
-                  {products.filter(p => p.categorySlug === catalog.categories[0].slug).slice(0, 4).map(p => (
+                  {products.filter(p => p.categorySlug === categories[0].slug).slice(0, 4).map(p => (
                     <Link key={p.id} to={`/product/${p.slug}`} className="collection-item">
                       <img src={p.images[0]} alt={p.title} loading="lazy" />
                       <span className="pr">{money(p.price)}</span>
                     </Link>
                   ))}
                 </div>
-                <Link to={`/browse?category=${catalog.categories[0].slug}`} className="btn btn-outline btn-sm" style={{ marginTop: 16, width: '100%' }}>View All</Link>
+                <Link to={`/browse?category=${categories[0].slug}`} className="btn btn-outline btn-sm" style={{ marginTop: 16, width: '100%' }}>View All</Link>
               </Reveal>
             )}
           </div>
-          {loading && <p className="muted">Loading catalog…</p>}
         </div>
       </section>
 
-      {/* ===================== Start exploring now (category cards) ===================== */}
+      {/* ===================== Best finished deals (photo tiles + price pills) ===================== */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
-            <h2>Start exploring now</h2>
-            <Link to="/browse" className="btn btn-outline btn-sm">View All</Link>
+            <h2>Best finished deals</h2>
+            <Link to="/browse?deals=1" className="btn btn-outline btn-sm">View All</Link>
           </Reveal>
-          <div className="cat-grid">
-            {catalog.categories.slice(0, 6).map(c => {
-              const sample = products.find(p => p.categorySlug === c.slug);
-              return (
-                <Link key={c.slug} to={`/browse?category=${c.slug}`} className="cat-card">
-                  {sample ? <img src={sample.images[0]} alt={c.name} loading="lazy" /> : <div className="cat-emoji">{c.icon}</div>}
-                  <span>{c.name}</span>
-                </Link>
-              );
-            })}
+          <div className="deal-grid">
+            {(deals.length ? deals : bestSelling).slice(0, 7).map((p, i) => (
+              <DealTile key={p.id} p={p} wide={i === 4} index={i} />
+            ))}
+            {!loading && bestSelling.length === 0 && <div className="empty-state" style={{ gridColumn: '1/-1' }}>No published products yet — publish the first one from the Creator Studio.</div>}
           </div>
         </div>
       </section>
 
-      {/* ===================== Best selling (real download counts) ===================== */}
+      {/* ===================== Best selling product (real download counts) ===================== */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
             <h2>Best selling product</h2>
             <Link to="/browse" className="btn btn-outline btn-sm">View All</Link>
           </Reveal>
-          <div className="deal-grid">
-            {bestSelling.slice(0, 7).map((p, i) => (
-              <DealTile key={p.id} p={p} wide={i === 4} index={i} />
+          <div className="cat-grid">
+            {bestSelling.slice(0, 6).map((p, i) => (
+              <Reveal key={p.id} delay={i * 50}>
+                <Link to={`/product/${p.slug}`} className="cat-card selling">
+                  <img src={p.images[0]} alt={p.title} loading="lazy" />
+                  <span>{p.title.length > 30 ? p.title.slice(0, 30) + '…' : p.title}</span>
+                  <span className="pr">{money(p.price)}</span>
+                </Link>
+              </Reveal>
             ))}
-            {bestSelling.length === 0 && <div className="empty-state" style={{ gridColumn: '1/-1' }}>No published products yet.</div>}
           </div>
         </div>
       </section>
@@ -233,6 +203,34 @@ export default function Landing() {
         </section>
       )}
 
+      {/* ===================== Latest from Creators (real live stores) ===================== */}
+      <section className="section">
+        <div className="container">
+          <Reveal className="section-head">
+            <h2>Latest from Creators</h2>
+            <Link to="/creators" className="btn btn-outline btn-sm">Open your store</Link>
+          </Reveal>
+          <div className="creator-cards">
+            {stores.map((s, i) => (
+              <Reveal key={s.id} className="creator-card" variant="zoom" delay={i * 80}>
+                <span className="creator-avatar">{(s.displayName || 'A').slice(0, 1).toUpperCase()}</span>
+                <h3><Link to={`/creator/${s.username}`}>{s.displayName}</Link></h3>
+                <p className="desc">{s.bio}</p>
+                <div className="creator-meta">
+                  <span><Store size={14} /> {s.productCount || products.filter(p => p.storeUsername === s.username).length} products</span>
+                </div>
+                <Link to={`/creator/${s.username}`} className="btn btn-green btn-sm">Visit store <ChevronRight size={14} /></Link>
+              </Reveal>
+            ))}
+            {!loading && stores.length === 0 && (
+              <div className="empty-state" style={{ gridColumn: '1/-1' }}>
+                No creator stores are live yet — open yours in minutes from the <Link to="/creator/signup">Creator Studio</Link>.
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* ===================== Our Happy Customers (real verified reviews only) ===================== */}
       <section className="section">
         <div className="container">
@@ -240,7 +238,7 @@ export default function Landing() {
             <h2 style={{ color: 'var(--green-500)' }}>Our Happy Customers</h2>
             <p className="section-sub">Don't just take our word for it — see what verified buyers say about products they actually purchased on Aera Market.</p>
           </Reveal>
-          <TestimonialBand />
+          <TestimonialBand reviews={reviews} loading={loading} />
           <div className="testi-cta">
             <Link to="/creators" className="btn btn-teal">GET STARTED</Link>
           </div>
@@ -386,7 +384,7 @@ function TrendCard({ p }) {
   );
 }
 
-/* Deal tiles (Figma: photo tiles with price pill + Visit store / Buy now) */
+/* Deal tiles (reference: photo tiles with price pill + Visit store / Buy now) */
 function DealTile({ p, wide, index }) {
   const { add } = useCart();
   const { navigate } = useRouter();
@@ -404,14 +402,10 @@ function DealTile({ p, wide, index }) {
   );
 }
 
-/* Testimonials: rendered from real reviews in the database only. */
-function TestimonialBand() {
-  const [reviews, setReviews] = useState(null);
-  useEffect(() => {
-    fetch('/api/reviews/latest').then(r => r.ok ? r.json() : { reviews: [] }).then(d => setReviews(d.reviews || [])).catch(() => setReviews([]));
-  }, []);
-  if (reviews === null) return <p style={{ textAlign: 'center', color: 'var(--muted)' }}>Loading reviews…</p>;
-  if (reviews.length === 0) {
+/* Testimonials: rendered from real reviews in the live ledger only. */
+function TestimonialBand({ reviews, loading }) {
+  if (loading) return <p style={{ textAlign: 'center', color: 'var(--muted)' }}>Loading reviews…</p>;
+  if (!reviews || reviews.length === 0) {
     return (
       <div className="review-box" style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center' }}>
         Verified-buyer reviews will appear here as customers review their purchases.

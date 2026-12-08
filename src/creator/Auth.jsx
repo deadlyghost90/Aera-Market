@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useRouter } from '../lib/router.jsx';
-import { fbSignIn, fbSignUp, fbGoogle, fbReset, authError, watchFbUser } from '../lib/firebase.js';
+import { fbSignIn, fbSignUp, fbGoogle, fbReset, authError, watchFbUser, fbAuthDiagnose } from '../lib/firebase.js';
 import { bridgeSession } from './studio/data.js';
 import { Zap, ShieldCheck, LayoutDashboard, Loader2, ArrowLeft } from 'lucide-react';
 
@@ -22,6 +22,15 @@ export default function CreatorAuth({ mode }) {
   const [error, setError] = useState(null);
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [diag, setDiag] = useState(null);
+  const [diagBusy, setDiagBusy] = useState(false);
+
+  const runDiag = async () => {
+    setDiagBusy(true);
+    try { setDiag(await fbAuthDiagnose()); }
+    catch (e) { setDiag({ ok: false, checks: [], hint: e.message || 'Diagnostics failed to run.' }); }
+    finally { setDiagBusy(false); }
+  };
 
   // Already signed in? Straight to the studio.
   useEffect(() => {
@@ -87,6 +96,23 @@ export default function CreatorAuth({ mode }) {
             {mode === 'signup' ? 'One account for the studio and the marketplace. Takes about a minute.' : 'Sign in to reach your dashboard, products and payouts.'}
           </p>
           {error && <div className="sd-banner err" style={{ marginTop: -6 }}>{error}</div>}
+          {error && (
+            <button onClick={runDiag} disabled={diagBusy} className="sd-diag-btn">
+              {diagBusy ? 'Checking…' : 'Run auth diagnostics'}
+            </button>
+          )}
+          {diag && (
+            <div className={'sd-diag ' + (diag.ok ? 'ok' : 'bad')}>
+              {diag.checks.map(c => (
+                <div className="sd-diag-row" key={c.name}>
+                  <span className={'dot ' + (c.ok ? 'ok' : 'bad')} />
+                  <b>{c.name}</b>
+                  <code>{c.detail}</code>
+                </div>
+              ))}
+              <p>{diag.hint}</p>
+            </div>
+          )}
           {info && <div className="sd-banner info" style={{ marginTop: -6 }}>{info}</div>}
           <form onSubmit={submit}>
             {mode === 'signup' && (

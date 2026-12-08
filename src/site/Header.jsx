@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useRouter } from '../lib/router.jsx';
 import { useCart, useAuth } from '../lib/index.js';
+import { useMarketLive } from '../lib/live.jsx';
 import { Search, MapPin, ShoppingCart, UserRound, Menu, ChevronDown } from 'lucide-react';
 
 export default function Header() {
@@ -8,15 +9,8 @@ export default function Header() {
   const { count } = useCart();
   const { user } = useAuth();
   const [q, setQ] = useState('');
-  const [cats, setCats] = useState([]);
+  const { categories: cats } = useMarketLive();
   const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    apiGetCats();
-    async function apiGetCats() {
-      try { const { categories } = await (await fetch('/api/catalog')).json(); setCats(categories || []); } catch {}
-    }
-  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 72);
@@ -58,6 +52,7 @@ export default function Header() {
               <ShoppingCart size={21} strokeWidth={1.7} />
               Cart{count > 0 && <span className="badge">{count}</span>}
             </Link>
+            <Link to="/creator/signup" className="btn btn-mint btn-sm mk-cta">Sign Up</Link>
           </div>
         </div>
 

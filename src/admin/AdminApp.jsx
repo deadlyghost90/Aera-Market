@@ -407,7 +407,7 @@ export default function AdminApp() {
             <button className="btn btn-green" style={{ width: '100%' }}>Sign in</button>
           </form>
           <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 12, lineHeight: 1.5 }}>
-            Seeded admin: admin@aeramarket.app / admin123 — rotate this password before production.
+            Admin access is bootstrapped from the environment — set <b>ADMIN_EMAIL</b> and <b>ADMIN_PASSWORD</b> in <b>.env</b>, then sign in with those real credentials. No demo logins exist.
           </p>
           <p style={{ marginTop: 14 }}><Link to="/" style={{ color: 'var(--green-600)', fontWeight: 700 }}>← Back to marketplace</Link></p>
         </div>
