@@ -33,6 +33,11 @@
     "orders": {
       ".read": "auth != null",
       ".write": "auth != null"
+    },
+
+    "aeraMarket": {
+      ".read": "auth != null && auth.token.email === 'backend@aeramarket.app'",
+      ".write": "auth != null && auth.token.email === 'backend@aeramarket.app'"
     }
   }
 }

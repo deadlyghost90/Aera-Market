@@ -1,27 +1,26 @@
 {
   "name": "aera-market",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Aera Market - multi-vendor digital products marketplace",
+  "type": "module",
   "engines": {
-    "node": "22.x"
+    "node": ">=18"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.tests.json && node --test .tests-build/tests/state.test.js .tests-build/tests/commission.test.js .tests-build/tests/signature.test.js .tests-build/tests/refund.test.js .tests-build/tests/review.test.js .tests-build/tests/b2-presign.test.js .tests-build/tests/flow.test.js",
-    "seed": "node scripts/seed.mjs",
-    "check:pages": "node scripts/check-pages.mjs",
-    "make-admin": "node scripts/make-admin.mjs"
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "build": "vite build",
+    "start": "node server/index.mjs",
+    "server": "node server/index.mjs",
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1175.0",
-    "@aws-sdk/s3-request-presigner": "^3.1175.0",
-    "firebase-admin": "^13.0.2",
-    "zod": "^3.24.1"
+    "express": "^4.19.2",
+    "lucide-react": "^0.454.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
-    "@vercel/node": "^5.1.0",
-    "typescript": "^5.7.2"
+    "@vitejs/plugin-react": "^4.3.3",
+    "vite": "^5.4.10"
   }
 }
