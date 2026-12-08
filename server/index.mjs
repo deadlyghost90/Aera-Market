@@ -5,6 +5,8 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { store, filesDir, uploadsDir, storageMode, bootNote, serverless } from './db.mjs';
+import { verifyFirebaseIdToken, firebaseProjectId as FB_PROJECT_ID } from './fb-verify.mjs';
+import { b2Enabled, b2Status, b2UploadTicket, b2Uploaded, b2FileStream, b2Delete } from './b2.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -131,35 +133,6 @@ app.patch('/api/account', (req, res) => {
 // verifies it against Google's public keys (RS256 signature, aud/iss/exp) and
 // issues its own session. No private key or secret ever reaches the frontend.
 // ---------------------------------------------------------------------------
-const FB_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || '';
-let fbJwks = null, fbJwksAt = 0;
-async function firebasePublicKeys() {
-  if (fbJwks && Date.now() - fbJwksAt < 3600e3) return fbJwks;
-  const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
-  fbJwks = await r.json();
-  fbJwksAt = Date.now();
-  return fbJwks;
-}
-const b64u = s => Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
-async function verifyFirebaseIdToken(idToken) {
-  if (!FB_PROJECT_ID) throw new Error('Firebase project id is not configured.');
-  const parts = String(idToken || '').split('.');
-  if (parts.length !== 3) throw new Error('Malformed ID token.');
-  const [h, p, sig] = parts;
-  const header = JSON.parse(b64u(h).toString('utf8'));
-  const claims = JSON.parse(b64u(p).toString('utf8'));
-  if (header.alg !== 'RS256') throw new Error('Unsupported token algorithm.');
-  if (claims.aud !== FB_PROJECT_ID) throw new Error('Token was issued for a different Firebase project.');
-  if (claims.iss !== 'https://securetoken.google.com/' + FB_PROJECT_ID) throw new Error('Invalid token issuer.');
-  if (!claims.exp || claims.exp * 1000 < Date.now()) throw new Error('Token expired.');
-  const { keys } = await firebasePublicKeys();
-  const jwk = keys.find(k => k.kid === header.kid);
-  if (!jwk) throw new Error('Unknown token key id.');
-  const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
-  if (!crypto.verify('RSA-SHA256', Buffer.from(h + '.' + p), key, b64u(sig))) throw new Error('Invalid token signature.');
-  return claims;
-}
-
 app.post('/api/auth/firebase', async (req, res) => {
   try {
     const claims = await verifyFirebaseIdToken((req.body || {}).idToken);
@@ -307,7 +280,7 @@ app.get('/api/orders/:id', (req, res) => {
 });
 
 // Downloads are granted only for paid orders (webhook-confirmed).
-app.get('/api/download/:orderId/:productId', (req, res) => {
+app.get('/api/download/:orderId/:productId', async (req, res) => {
   const o = store.get('orders', req.params.orderId);
   if (!o) return res.status(404).json({ error: 'Order not found.' });
   const u = auth(req);
@@ -315,7 +288,31 @@ app.get('/api/download/:orderId/:productId', (req, res) => {
   if (!owns) return res.status(403).json({ error: 'Access denied.' });
   if (o.status !== 'paid') return res.status(402).json({ error: 'Downloads unlock after the payment provider confirms your order.', orderStatus: o.status });
   const item = o.items.find(i => i.productId === req.params.productId);
-  if (!item || !item.fileKey || !store.data.files[item.fileKey]) return res.status(404).json({ error: 'No downloadable file attached to this item.' });
+  if (!item || !item.fileKey || !store.data.files[item.fileKey]) {
+    // B2-hosted deliverable (Creator Studio upload): stream from the bucket.
+    if (item && typeof item.fileKey === 'string' && item.fileKey.startsWith('b2:')) {
+      try {
+        const upstream = await b2FileStream(item.fileKey.slice(3));
+        if (!upstream.ok) return res.status(502).json({ error: 'File storage did not return the file.' });
+        const name = (item.fileName || 'download.bin').replace(/[^a-zA-Z0-9._-]/g, '_');
+        res.setHeader('Content-Disposition', 'attachment; filename="' + name + '"');
+        if (upstream.headers.get('content-type')) res.setHeader('Content-Type', upstream.headers.get('content-type'));
+        const reader = upstream.body.getReader();
+        (async () => {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (res.write(value) === false) await new Promise(r => res.once('drain', r));
+          }
+          res.end();
+        })().catch(() => res.end());
+        return;
+      } catch (e) {
+        return res.status(e.status || 502).json({ error: e.message || 'File storage unavailable.' });
+      }
+    }
+    return res.status(404).json({ error: 'No downloadable file attached to this item.' });
+  }
   const storedName = store.data.files[item.fileKey];
   // Seeded catalog files ship with the bundle (filesDir); creator uploads land
   // in uploadsDir (/tmp on serverless, ephemeral there — see docs/DEPLOY.md).
@@ -535,6 +532,152 @@ app.get('/api/creator/store/:username', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// Creator Studio — the separate creators platform (Firebase Auth identity).
+//   Firestore   : studio profile + product catalog (client SDK, rules-guarded)
+//   RTDB        : live presence + studio stats (client SDK, rules-guarded)
+//   B2 storage  : images + deliverable files (keys stay server-side; the
+//                 browser uploads DIRECTLY to B2 with a short-lived ticket)
+//   Marketplace : "publish" writes the product into the real catalog here
+// ---------------------------------------------------------------------------
+const IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif'];
+const FILE_EXT = ['zip', 'pdf', 'epub', 'mp3', 'mp4', 'mov', 'wav', 'psd', 'ai', 'fig', 'xd', 'sketch', 'indd', 'txt', 'md', 'csv', 'json', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'py', 'js', 'ts', 'jsx', 'tsx', 'html', 'css', 'sh', 'sql', 'glb', 'gltf', 'obj', 'fbx', 'blend', 'ma', 'mb', 'unitypackage', 'mcaddon', 'mcpack', 'jar', 'lua', 'apk', 'dmg', 'iso', 'ttf', 'otf', 'woff', 'woff2'];
+const IMAGE_MAX_MB = 8, FILE_MAX_MB = 250;
+
+// Studio callers authenticate with EITHER the marketplace session token
+// (bridged after Firebase sign-in) OR a raw Firebase ID token.
+async function studioAuth(req) {
+  const u = auth(req);
+  if (u) return { kind: 'session', user: u, uid: 'u' + u.id };
+  const h = req.headers.authorization || '';
+  if (h.startsWith('Bearer ')) {
+    try {
+      const claims = await verifyFirebaseIdToken(h.slice(7));
+      return { kind: 'firebase', uid: claims.user_id, email: claims.email || null, name: claims.name || null };
+    } catch { /* fall through */ }
+  }
+  return null;
+}
+const requireStudio = (req, res) => { const a = studioAuth(req); if (!a) { res.status(401).json({ error: 'Sign in to the Creator Studio first.' }); return null; } return a; };
+
+app.get('/api/studio/config', (req, res) => {
+  res.json({
+    b2: b2Status(),
+    storage: { mode: storageMode },
+    limits: { imageMb: IMAGE_MAX_MB, fileMb: FILE_MAX_MB, imageExt: IMG_EXT, fileExt: FILE_EXT }
+  });
+});
+
+// Step 1 of a direct browser→B2 upload: validate + issue a short-lived ticket.
+app.post('/api/studio/upload-ticket', async (req, res) => {
+  const a = requireStudio(req, res); if (!a) return;
+  try {
+    const { fileName, contentType, size, kind } = req.body || {};
+    const ext = String((fileName || '').split('.').pop() || '').toLowerCase();
+    const isImage = kind === 'image' || IMG_EXT.includes(ext);
+    const maxMb = isImage ? IMAGE_MAX_MB : FILE_MAX_MB;
+    const okExt = IMG_EXT.includes(ext) || FILE_EXT.includes(ext);
+    if (!fileName || !okExt) return res.status(400).json({ error: `File type ".${ext || '?'}" is not allowed.` });
+    if (!(Number(size) > 0)) return res.status(400).json({ error: 'File size is required.' });
+    if (Number(size) > maxMb * 1048576) return res.status(400).json({ error: `${isImage ? 'Images' : 'Files'} can be up to ${maxMb} MB (yours is ${(Number(size) / 1048576).toFixed(1)} MB).` });
+    const ticket = await b2UploadTicket({ uid: a.uid, fileName, contentType: contentType || 'application/octet-stream', size: Number(size), folder: isImage ? 'images' : 'files' });
+    res.json({ ticket, maxMb, isImage });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message || 'Upload ticket failed.' });
+  }
+});
+
+// Step 2: the browser already uploaded to B2 — record the result and return
+// the URLs the app should use (friendly URL on public buckets, same-origin
+// proxy on private ones).
+app.post('/api/studio/upload-complete', async (req, res) => {
+  const a = requireStudio(req, res); if (!a) return;
+  try {
+    const { key, fileId, bucketType } = req.body || {};
+    if (!key || !String(key).startsWith(`studio/`)) return res.status(400).json({ error: 'Invalid object key.' });
+    if (!String(key).includes(`/${a.uid}/`)) return res.status(403).json({ error: 'Key does not belong to this creator.' });
+    const meta = await b2Uploaded({ key, fileId, bucketType });
+    res.json({ file: meta });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message || 'Upload completion failed.' });
+  }
+});
+
+app.delete('/api/studio/file', async (req, res) => {
+  const a = requireStudio(req, res); if (!a) return;
+  try {
+    const { key, fileId } = req.body || {};
+    if (!key || !String(key).startsWith('studio/') || !String(key).includes(`/${a.uid}/`)) {
+      return res.status(403).json({ error: 'You can only delete your own files.' });
+    }
+    const ok = await b2Delete(fileId, key);
+    res.json({ ok });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message || 'File deletion failed.' });
+  }
+});
+
+// Same-origin proxy for private-bucket objects (images, PDFs).
+app.get('/api/b2/file/*', async (req, res) => {
+  try {
+    const key = decodeURIComponent(req.path.replace('/api/b2/file/', ''));
+    if (!key.startsWith('studio/')) return res.status(403).json({ error: 'Forbidden.' });
+    const upstream = await b2FileStream(key);
+    if (!upstream.ok) return res.status(upstream.status === 404 ? 404 : 502).json({ error: 'File not available.' });
+    if (upstream.headers.get('content-type')) res.setHeader('Content-Type', upstream.headers.get('content-type'));
+    if (upstream.headers.get('content-length')) res.setHeader('Content-Length', upstream.headers.get('content-length'));
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    const reader = upstream.body.getReader();
+    const pump = async () => {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (res.write(value) === false) await new Promise(r => res.once('drain', r));
+      }
+      res.end();
+    };
+    pump().catch(() => res.end());
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message || 'B2 proxy failed.' });
+  }
+});
+
+// Publish a studio product into the real marketplace catalog.
+app.post('/api/studio/publish', async (req, res) => {
+  const u = auth(req); // publish needs a marketplace user record (sellerId)
+  if (!u) return res.status(401).json({ error: 'Sign in to the Creator Studio first.' });
+  const { title, description, price, compareAtPrice, categorySlug, images, fileKey, fileUrl, fileName, fileSizeMb, productId, slug } = req.body || {};
+  if (!title || title.trim().length < 3) return res.status(400).json({ error: 'Product title is required (3+ characters).' });
+  if (!(Number(price) > 0)) return res.status(400).json({ error: 'Set a price greater than zero.' });
+  const cat = store.findOne('categories', c => c.slug === categorySlug);
+  if (!cat) return res.status(400).json({ error: 'Choose a valid category.' });
+  if (cat.minPriceMinor && Number(price) * 100 < cat.minPriceMinor) {
+    return res.status(400).json({ error: `${cat.name} listings are priced from $${(cat.minPriceMinor / 100).toFixed(0)}.` });
+  }
+  const ext = String((fileName || '').split('.').pop() || '').toLowerCase();
+  if (cat.allowedExtensions && ext && !cat.allowedExtensions.includes(ext)) {
+    return res.status(400).json({ error: `${cat.name} accepts these file types: ${cat.allowedExtensions.join(', ')}.` });
+  }
+  if (cat.maxFileMb && fileSizeMb && fileSizeMb > cat.maxFileMb) {
+    return res.status(400).json({ error: `${cat.name} files can be up to ${cat.maxFileMb} MB (yours is ${Number(fileSizeMb).toFixed(1)} MB).` });
+  }
+  const s = store.findOne('stores', x => x.ownerId === u.id);
+  if (!s || s.status !== 'live') return res.status(400).json({ error: 'Complete your creator profile (store handle) before publishing.' });
+  let finalSlug = slugify(slug || title);
+  if (store.findOne('products', p => p.slug === finalSlug && p.sellerId !== u.id)) finalSlug = finalSlug + '-' + crypto.randomBytes(2).toString('hex');
+  const imgs = Array.isArray(images) ? images.filter(x => typeof x === 'string' && x.length < 2048).slice(0, 6) : [];
+  const p = {
+    id: store.nextId('products'), slug: finalSlug, title: title.trim(), description: description || '',
+    categorySlug, price: Math.round(Number(price) * 100), compareAtPrice: compareAtPrice ? Math.round(Number(compareAtPrice) * 100) : null,
+    images: imgs, fileKey: fileKey || null, fileUrl: fileUrl || null, fileName: fileName || null,
+    sellerId: u.id, sellerName: s.displayName || u.name, storeUsername: s.username,
+    status: 'published', featured: false, downloads: 0, studioProductId: productId || null,
+    createdAt: new Date().toISOString()
+  };
+  store.insert('products', p);
+  res.json({ product: productCard(p) });
+});
+
+// ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
 app.get('/api/admin/summary', (req, res) => {
@@ -592,6 +735,7 @@ app.get('/api/platform', (req, res) => res.json({
     uploadsEphemeral: serverless || storageMode === 'rtdb',
     note: bootNote || null
   },
+  b2: b2Status(),
   firebase: {
     configured: Boolean(FB_PROJECT_ID),
     projectId: FB_PROJECT_ID || null,
