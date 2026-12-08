@@ -38,6 +38,13 @@
     "aeraMarket": {
       ".read": "auth != null && auth.token.email === 'backend@aeramarket.app'",
       ".write": "auth != null && auth.token.email === 'backend@aeramarket.app'"
+    },
+
+    "studio": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     }
   }
 }
