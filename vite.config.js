@@ -5,6 +5,14 @@ import react from '@vitejs/plugin-react';
 // /api + /files to the Express backend (internal port 3100).
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep the Firebase SDK in its own cacheable chunk (Creator Studio only).
+        manualChunks: { firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/database'] }
+      }
+    }
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,

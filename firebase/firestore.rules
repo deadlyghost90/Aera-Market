@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Creator Studio — Firestore security rules.
+//   creators/{uid}  : public read (storefront profile), owner-only write
+//   products/{id}   : public read (catalog integration), owner-only write,
+//                     ownerId is pinned to the authenticated uid on create
+// Everything else: locked.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /creators/{uid} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.auth.uid == uid
+                    && request.resource.data.uid == uid;
+      allow update: if request.auth != null
+                    && request.auth.uid == uid
+                    && request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.price is number
+                    && request.resource.data.price > 0;
+      allow update: if request.auth != null
+                    && resource.data.ownerId == request.auth.uid
+                    && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if request.auth != null
+                    && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
