@@ -13,4 +13,3 @@ serviceAccount*.json
 # local tooling artifacts
 .pnpm-store/
 .tests-build/
-*.bundle
