@@ -9,3 +9,8 @@ serviceAccount*.json
 *firebase-adminsdk*.json
 *.base64.txt
 .key.json
+
+# local tooling artifacts
+.pnpm-store/
+.tests-build/
+*.bundle
