@@ -17,19 +17,56 @@ import CreatorDashboard from './creator/Dashboard.jsx';
 import PublicStore from './creator/PublicStore.jsx';
 import AdminApp from './admin/AdminApp.jsx';
 
-function titleFor(path) {
-  if (path === '/') return 'Aera Market — Marketplace for Digital Products';
-  if (path.startsWith('/browse')) return 'Browse the catalog — Aera Market';
-  if (path.startsWith('/creators')) return 'Sell on Aera Market';
-  if (path.startsWith('/admin')) return 'Admin — Aera Market';
-  return 'Aera Market';
+const ORIGIN = 'https://market.aeraint.online';
+
+function metaFor(path) {
+  if (path === '/') return {
+    title: 'Aera Market — Premium Digital Products Marketplace',
+    description: 'Buy templates, UI kits, tools, e-books and game assets from verified creators. Instant delivery, secure checkout — by Aera Intelligence.'
+  };
+  if (path.startsWith('/browse')) return {
+    title: 'Browse the catalog — Aera Market',
+    description: 'Explore every digital product on Aera Market: templates, UI kits, tools and assets from verified creators, with instant delivery.'
+  };
+  if (path.startsWith('/product/')) return {
+    title: 'Product — Aera Market',
+    description: 'Product details, verified reviews and instant download on Aera Market.'
+  };
+  if (path.startsWith('/creators')) return {
+    title: 'Sell on Aera Market — Creator Platform',
+    description: 'Open your store on Aera Market and sell digital products with instant delivery and fair revenue share. Powered by Aera Intelligence.'
+  };
+  if (path.startsWith('/cart')) return { title: 'Your cart — Aera Market', description: 'Review your digital products and check out on Aera Market.' };
+  if (path.startsWith('/checkout')) return { title: 'Checkout — Aera Market', description: 'Secure checkout with instant delivery on Aera Market.' };
+  if (path.startsWith('/about')) return { title: 'About — Aera Market', description: 'Aera Market is built by Aera Intelligence, founded by DeadlyGhost (BilalMohsin).' };
+  if (path.startsWith('/admin')) return { title: 'Admin — Aera Market', description: 'Aera Market administration.' };
+  return { title: 'Aera Market', description: 'Premium digital products marketplace by Aera Intelligence.' };
+}
+
+function setMeta(name, content, attr = 'name') {
+  let el = document.head.querySelector(`meta[${attr}="${name}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, name);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
 }
 
 function AppInner() {
   const { path } = useRouter();
   const { ready } = useAuth();
 
-  useEffect(() => { document.title = titleFor(path); }, [path]);
+  useEffect(() => {
+    const m = metaFor(path);
+    document.title = m.title;
+    setMeta('description', m.description);
+    setMeta('og:title', m.title, 'property');
+    setMeta('og:description', m.description, 'property');
+    setMeta('og:url', ORIGIN + path, 'property');
+    const canonical = document.head.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.setAttribute('href', ORIGIN + path);
+  }, [path]);
 
   if (!ready) {
     return <div style={{ padding: 80, color: 'var(--muted)', fontFamily: 'var(--font)' }}>Loading Aera Market…</div>;
@@ -71,7 +108,9 @@ function AppInner() {
   return (
     <>
       <Header />
-      {page}
+      <div className="page-fade" key={path}>
+        {page}
+      </div>
       <Footer />
     </>
   );

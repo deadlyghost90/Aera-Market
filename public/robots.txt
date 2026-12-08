@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /creator/dashboard
+
+Sitemap: https://market.aeraint.online/sitemap.xml

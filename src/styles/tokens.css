@@ -2,6 +2,7 @@
    Aera Market design tokens — extracted from the Figma reference
    (E-commerce Landing Page, node 5:797, file Kur8wSErwlFd0y4WUxD3nN)
    Font: Lato 400/500/700/700-italic — hero accent, 12px cards, 200px pills.
+   Extended with the glassmorphism + motion layer (2026 UI refresh).
    ========================================================================== */
 :root {
   /* Core palette */
@@ -27,11 +28,41 @@
   --radius-card: 12px;
   --radius-img: 8px;
   --radius-pill: 200px;
+  --radius-xl: 20px;
 
   /* Elevation (Figma effect styles 2:424 / 2:425 / 2:426) */
   --shadow-card: 0 1px 3px rgba(0, 0, 0, .20), 0 3px 5px rgba(0, 0, 0, .12);
   --shadow-soft: 0 1px 3px rgba(0, 0, 0, .14);
   --shadow-float: 0 8px 10px rgba(0, 0, 0, .14), 0 0 0 1px rgba(0, 0, 0, .06);
+
+  /* ---- Glassmorphism layer ---- */
+  --glass-bg: rgba(255, 255, 255, .62);            /* frosted panel on light bg */
+  --glass-bg-strong: rgba(255, 255, 255, .78);
+  --glass-bg-dark: rgba(2, 51, 55, .45);           /* frosted panel on teal hero */
+  --glass-brd: rgba(255, 255, 255, .65);
+  --glass-brd-soft: rgba(13, 31, 33, .08);
+  --glass-brd-dark: rgba(255, 255, 255, .16);
+  --glass-blur: 16px;
+  --glass-blur-strong: 24px;
+  --glass-shadow: 0 8px 32px rgba(2, 51, 55, .10), 0 2px 8px rgba(2, 51, 55, .06);
+  --glass-shadow-hover: 0 16px 44px rgba(2, 51, 55, .16), 0 4px 12px rgba(2, 51, 55, .08);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(13, 31, 33, .04);
+  --glass-dark-shadow: 0 8px 32px rgba(0, 0, 0, .35);
+
+  /* ---- Ambient gradients / aurora ---- */
+  --aurora-a: rgba(78, 166, 116, .16);             /* green-500 bloom */
+  --aurora-b: rgba(100, 103, 242, .10);            /* link-500 bloom */
+  --aurora-c: rgba(234, 248, 231, .9);             /* mint wash */
+  --hero-glow-a: rgba(78, 166, 116, .45);
+  --hero-glow-b: rgba(100, 103, 242, .28);
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-glass: cubic-bezier(.4, 0, .2, 1);
+  --t-fast: .18s;
+  --t-med: .32s;
+  --t-slow: .6s;
 
   /* Type */
   --font: 'Lato', 'Helvetica Neue', Arial, sans-serif;

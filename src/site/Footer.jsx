@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from '../lib/router.jsx';
-import { Mail, Send, ShoppingCart } from 'lucide-react';
+import { Mail, Send, ShoppingCart, Globe } from 'lucide-react';
 
 export default function Footer() {
   const [email, setEmail] = useState('');
@@ -51,12 +51,16 @@ export default function Footer() {
             <Link to="/legal">Licenses</Link>
           </div>
         </div>
+        <p className="footer-credit">
+          A product of <a href="https://aeraint.online" target="_blank" rel="noopener">Aera Intelligence</a> — founded by <b>DeadlyGhost (BilalMohsin)</b>
+        </p>
       </div>
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
-          <span>© 2025 Aera Market. All rights reserved</span>
+          <span>© 2026 Aera Market · Aera Intelligence. All rights reserved</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
             <a href="mailto:support@aeramarket.app" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Mail size={15} /> support@aeramarket.app</a>
+            <a href="https://aeraint.online" target="_blank" rel="noopener" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Globe size={15} /> aeraint.online</a>
             <a href="/creators" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Send size={15} /> Sell with us</a>
           </span>
         </div>

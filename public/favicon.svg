@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#023337"/>
+      <stop offset=".55" stop-color="#04484d"/>
+      <stop offset="1" stop-color="#0a5c52"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".2" cy=".15" r=".9">
+      <stop offset="0" stop-color="#4ea674" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#4ea674" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".38"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#glow)"/>
+  <circle cx="32" cy="30" r="17" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/>
+  <rect x="1" y="1" width="62" height="31" rx="16" fill="url(#sheen)"/>
+  <path d="M23 37 L28 22 H36 L41 37 M26 31.5 H38" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="27" cy="42.5" r="2.6" fill="#eaf8e7"/>
+  <circle cx="37" cy="42.5" r="2.6" fill="#eaf8e7"/>
+</svg>

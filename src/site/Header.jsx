@@ -9,12 +9,20 @@ export default function Header() {
   const { user } = useAuth();
   const [q, setQ] = useState('');
   const [cats, setCats] = useState([]);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     apiGetCats();
     async function apiGetCats() {
       try { const { categories } = await (await fetch('/api/catalog')).json(); setCats(categories || []); } catch {}
     }
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 72);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const submit = e => { e.preventDefault(); navigate('/browse' + (q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '')); };
@@ -24,7 +32,7 @@ export default function Header() {
   );
 
   return (
-    <header className="mk-header">
+    <header className={'mk-header' + (scrolled ? ' scrolled' : '')}>
       <div className="container">
         <div className="mk-header-top">
           <Link to="/" className="brand" aria-label="Aera Market home">
@@ -71,7 +79,7 @@ export default function Header() {
 
         <nav className="mk-catbar" aria-label="Categories">
           {cats.slice(0, 10).map(c => (
-            <Link key={c.slug} to={`/browse?category=${c.slug}`} className={catActive ? '' : ''}>{c.name}</Link>
+            <Link key={c.slug} to={`/browse?category=${c.slug}`}>{c.name}</Link>
           ))}
           <Link to="/browse" className="see-more">See more</Link>
         </nav>

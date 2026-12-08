@@ -3,11 +3,98 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- ==================== Primary SEO ==================== -->
+    <title>Aera Market — Premium Digital Products Marketplace</title>
+    <meta name="description" content="Aera Market is the digital products marketplace by Aera Intelligence. Buy templates, UI kits, tools, e-books and game assets from verified creators — instant delivery, secure checkout, fair revenue share. Founded by DeadlyGhost (BilalMohsin)." />
+    <meta name="keywords" content="digital products marketplace, buy digital products, UI kits, templates, design assets, creator marketplace, Aera Market, Aera Intelligence" />
+    <meta name="author" content="Aera Intelligence (aeraint.online)" />
+    <meta name="creator" content="DeadlyGhost (BilalMohsin)" />
+    <meta name="publisher" content="Aera Intelligence" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="googlebot" content="index, follow" />
+    <link rel="canonical" href="https://market.aeraint.online/" />
     <meta name="theme-color" content="#023337" />
-    <title>Aera Market — Marketplace for Digital Products</title>
+    <meta name="color-scheme" content="light" />
+    <meta name="application-name" content="Aera Market" />
+
+    <!-- ==================== Open Graph ==================== -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aera Market" />
+    <meta property="og:url" content="https://market.aeraint.online/" />
+    <meta property="og:title" content="Aera Market — Premium Digital Products Marketplace" />
+    <meta property="og:description" content="Buy templates, UI kits, tools and game assets from verified creators. Instant delivery, secure checkout — by Aera Intelligence." />
+    <meta property="og:image" content="https://market.aeraint.online/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Aera Market — premium digital products marketplace by Aera Intelligence" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- ==================== Twitter / X ==================== -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Aera Market — Premium Digital Products Marketplace" />
+    <meta name="twitter:description" content="Buy templates, UI kits, tools and game assets from verified creators. Instant delivery, secure checkout — by Aera Intelligence." />
+    <meta name="twitter:image" content="https://market.aeraint.online/og-cover.jpg" />
+    <meta name="twitter:image:alt" content="Aera Market — premium digital products marketplace" />
+
+    <!-- ==================== Icons / PWA ==================== -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- ==================== Structured data ==================== -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://aeraint.online/#org",
+          "name": "Aera Intelligence",
+          "url": "https://aeraint.online/",
+          "founder": {
+            "@type": "Person",
+            "name": "BilalMohsin",
+            "alternateName": "DeadlyGhost"
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://market.aeraint.online/#website",
+          "name": "Aera Market",
+          "alternateName": "Aera Market by Aera Intelligence",
+          "url": "https://market.aeraint.online/",
+          "publisher": { "@id": "https://aeraint.online/#org" },
+          "inLanguage": "en",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://market.aeraint.online/browse?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
+        }
+      ]
+    }
+    </script>
+
+    <!-- ==================== Fonts ==================== -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,500;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://images.unsplash.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400;1,700;1,900&display=swap" rel="stylesheet" />
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="max-width: 720px; margin: 80px auto; font-family: Arial, sans-serif; text-align: center;">
+        <h1>Aera Market — Premium Digital Products Marketplace</h1>
+        <p>Aera Market is the digital products marketplace by Aera Intelligence (aeraint.online), founded by DeadlyGhost (BilalMohsin).
+        Browse templates, UI kits, tools, e-books and game assets from verified creators with instant delivery.</p>
+        <p>Please enable JavaScript to use the marketplace at <a href="https://market.aeraint.online/">market.aeraint.online</a>.</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
