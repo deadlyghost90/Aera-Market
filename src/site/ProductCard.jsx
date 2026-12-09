@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useRouter } from '../lib/router.jsx';
 import { useCart } from '../lib/index.js';
 import { money, pctOff } from '../lib/format.js';
-import { Heart } from 'lucide-react';
+import { Heart, Check } from 'lucide-react';
 
 export default function ProductCard({ p, showSeller = true }) {
   const { add, saved, toggleSaved } = useCart();
@@ -49,7 +49,7 @@ export default function ProductCard({ p, showSeller = true }) {
       <div className="pcard-actions">
         <Link to={`/product/${p.slug}`} className="view">View Details</Link>
         <button className="btn btn-green btn-sm" onClick={addToCart}>
-          {added ? 'Added ✓' : 'Add to cart'}
+          {added ? <><Check size={14} /> Added</> : 'Add to cart'}
         </button>
       </div>
     </article>

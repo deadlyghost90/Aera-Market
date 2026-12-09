@@ -23,7 +23,7 @@ export default function Footer() {
           <div>
             <h4>Company Info</h4>
             <Link to="/about">About Us</Link>
-            <Link to="/creators">Sell on Aera Market</Link>
+            <Link to="/creator/signup">Become A Seller</Link>
             <Link to="/contact">Contact</Link>
             <Link to="/browse">Catalog</Link>
           </div>
@@ -61,7 +61,7 @@ export default function Footer() {
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
             <a href="mailto:support@aeramarket.app" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Mail size={15} /> support@aeramarket.app</a>
             <a href="https://aeraint.online" target="_blank" rel="noopener" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Globe size={15} /> aeraint.online</a>
-            <a href="/creators" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Send size={15} /> Sell with us</a>
+            <a href="/creator/signup" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Send size={15} /> Become A Seller</a>
           </span>
         </div>
       </div>

@@ -52,7 +52,7 @@ export default function Header() {
               <ShoppingCart size={21} strokeWidth={1.7} />
               Cart{count > 0 && <span className="badge">{count}</span>}
             </Link>
-            <Link to="/creator/signup" className="btn btn-mint btn-sm mk-cta">Sign Up</Link>
+            <Link to="/creator/signup" className="btn btn-mint btn-sm mk-cta">Become A Seller</Link>
           </div>
         </div>
 
