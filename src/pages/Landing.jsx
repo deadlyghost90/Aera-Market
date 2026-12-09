@@ -4,103 +4,145 @@ import { money, pctOff } from '../lib/format.js';
 import { useCart } from '../lib/index.js';
 import { useMarketLive, LiveDot } from '../lib/live.jsx';
 import { Reveal } from '../site/index.js';
-import { ArrowLeft, ArrowRight, ChevronRight, Zap, ShieldCheck, BadgeCheck, Percent, Store } from 'lucide-react';
+import { CatIcon } from '../lib/catIcons.jsx';
+import { ArrowLeft, ArrowRight, ChevronRight, Zap, ShieldCheck, BadgeCheck, Percent, Check, ShoppingCart, Heart } from 'lucide-react';
 
-/* Landing page — layout follows the approved reference shot (dark hero with
-   bold uppercase headline, category tiles row, Trending Product, best deals,
-   best selling, Latest from Creators, real testimonials). ALL content streams
-   from the shared realtime snapshot (src/lib/live.jsx): a product published in
-   the Studio appears here in milliseconds — nothing is hard-coded. */
+/* Landing page — hero + category chips + product grid follow the ZERO
+   reference shot (light rounded hero card, centered copy with teal gradient
+   title, real product photo right, circular category chips, "Everyone's
+   Favourite" grid with image tiles, corner tags and "% OFF" rows). Creator
+   sections stay OUT of the main store — the only seller entry point is the
+   "Become A Seller" button in the header. ALL content streams from the shared
+   realtime snapshot (src/lib/live.jsx): a product published in the Studio
+   appears here in milliseconds — nothing is hard-coded, no emoji anywhere. */
 
-const HERO_SLIDES = [
-  { kicker: 'Fresh drops every week —', accent: 'MORE AND MORE', sub: 'Check out the newest tools, templates and game assets from verified creators.', img: 'photo-1498050108023-c5249f4df085', to: '/browse?sort=newest', cta: 'Shop Now' },
-  { kicker: 'Discover the latest deals —', accent: 'UP TO 50% OFF', sub: 'Limited-time prices on premium digital products. Instant delivery, worldwide.', img: 'photo-1461749280684-dccba630e2f6', to: '/browse?deals=1', cta: 'Grab a Deal' },
-  { kicker: 'Everything for your stack —', accent: 'ONE MARKETPLACE', sub: 'Source code, UI kits, plugins and Minecraft resources — all in one place.', img: 'photo-1499951360447-b19be8fe80f5', to: '/browse', cta: 'Start Exploring' }
+const FALLBACK_SLIDES = [
+  { kicker: 'The digital marketplace —', title: 'AERA MARKET', sub: 'Premium templates, UI kits, source code and game assets from verified creators — instant delivery worldwide.', img: 'photo-1498050108023-c5249f4df085', to: '/browse', off: null, price: null, cta: 'Start Exploring' },
+  { kicker: 'Fresh drops every week —', title: 'NEW ARRIVALS', sub: 'The newest tools, templates and game assets land here the moment a creator publishes them.', img: 'photo-1461749280684-dccba630e2f6', to: '/browse?sort=newest', off: null, price: null, cta: 'Shop Now' },
+  { kicker: 'Limited launch pricing —', title: 'BEST DEALS', sub: 'Save on premium digital products with instant delivery and secure checkout.', img: 'photo-1499951360447-b19be8fe80f5', to: '/browse?deals=1', off: null, price: null, cta: 'Grab a Deal' }
 ];
 
 export default function Landing() {
-  const { products, categories, stores, reviews, stats, ts } = useMarketLive();
+  const { products, categories, reviews, stats, ts } = useMarketLive();
   const [slide, setSlide] = useState(0);
   const loading = ts === 0;
 
   const featured = useMemo(() => products.filter(p => p.featured), [products]);
+
+  /* Hero slides are REAL products from the live ledger — featured first. */
+  const slides = useMemo(() => {
+    const picks = [...featured, ...products.filter(p => !p.featured)].slice(0, 4);
+    if (!picks.length) return FALLBACK_SLIDES;
+    return picks.map(p => {
+      const cat = categories.find(c => c.slug === p.categorySlug);
+      return {
+        kicker: (cat ? cat.name : 'Featured drop') + ' — ',
+        title: (p.title || '').split(/\s[—–-]\s|:/)[0].toUpperCase(),
+        sub: (p.description || '').slice(0, 130),
+        off: pctOff(p.price, p.compareAtPrice),
+        price: money(p.price),
+        img: p.images[0],
+        to: `/product/${p.slug}`
+      };
+    });
+  }, [products, featured, categories]);
+
+  const hero = slides[Math.min(slide, slides.length - 1)];
+
+  // Auto-advance the hero every 6.5s (pauses while the tab is hidden).
+  useEffect(() => {
+    if (typeof document === 'undefined' || document.hidden) return;
+    const t = setInterval(() => setSlide(s => (s + 1) % slides.length), 6500);
+    return () => clearInterval(t);
+  }, [slides.length]);
+
   const deals = useMemo(() => products.filter(p => p.compareAtPrice && p.compareAtPrice > p.price), [products]);
+  const favourites = useMemo(() => {
+    const ordered = [...featured, ...products.filter(p => !p.featured)];
+    return ordered.slice(0, 8);
+  }, [products, featured]);
   const trending = useMemo(() => {
     const pick = featured[0] ? products.filter(p => p.id !== featured[0].id) : products;
     return pick.filter(p => !featured.some(f => f.id === p.id)).slice(0, 3);
   }, [products, featured]);
-  const hero = HERO_SLIDES[slide];
-
-  // Bento picks (reference structure: spotlight card / mini grid / promo stack)
-  const bentoMain = featured[0] || products[0];
-  const bentoMiddles = useMemo(() => {
-    const mid = [];
-    for (const c of categories) { mid.push(...products.filter(p => p.categorySlug === c.slug)); if (mid.length >= 4) break; }
-    return mid.slice(0, 4);
-  }, [products, categories]);
-  const promoA = featured[1] || products[1];
-  const promoB = featured[2] || products[2];
-
-  const catName = slug => (categories.find(c => c.slug === slug) || {}).name || slug.replace(/-/g, ' ');
   const bestSelling = useMemo(
     () => [...products].sort((a, b) => (b.downloads - a.downloads) || (b.featured - a.featured)).slice(0, 8),
     [products]
   );
 
+  const catName = slug => (categories.find(c => c.slug === slug) || {}).name || slug.replace(/-/g, ' ');
+  const catSample = slug => products.find(p => p.categorySlug === slug);
+
   return (
     <main>
-      {/* ===================== Hero (dark photo, bold uppercase headline) ===================== */}
-      <section className="hero">
-        <div className="hero-img" key={'img' + slide} style={{ backgroundImage: `url(https://images.unsplash.com/${hero.img}?auto=format&fit=crop&w=1600&q=80)` }} />
-        <div className="container hero-inner">
-          <div className="hero-copy">
-            <h1 key={'h1' + slide}>
-              <span className="hero-kicker">{hero.kicker}</span>
-              <em>{hero.accent}</em>
-              <span className="hero-sub">{hero.sub}</span>
-            </h1>
-            <Link to={hero.to} className="btn btn-mint" key={'cta' + slide}>{hero.cta} <ArrowRight size={17} /></Link>
-          </div>
-          <button className="hero-arrow left" onClick={() => setSlide((slide + HERO_SLIDES.length - 1) % HERO_SLIDES.length)} aria-label="Previous slide"><ArrowLeft size={20} /></button>
-          <button className="hero-arrow right" onClick={() => setSlide((slide + 1) % HERO_SLIDES.length)} aria-label="Next slide"><ArrowRight size={20} /></button>
-          <div className="hero-dots">{HERO_SLIDES.map((_, i) => <i key={i} className={i === slide ? 'on' : ''} onClick={() => setSlide(i)} role="tab" aria-label={`Slide ${i + 1}`} />)}</div>
-          <div className="hero-live"><LiveDot /></div>
-        </div>
-        <div className="hero-brandstrip">
-          <div className="container hero-brandstrip-inner">
-            <span className="store-chip ghost">Live creator stores</span>
-            {stores.map(s => <Link key={s.id} className="store-chip" to={`/creator/${s.username}`}><b>{s.displayName}</b></Link>)}
-            <Link className="store-chip ghost" to="/creators">+ Open your store</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== Start exploring now — category tiles row ===================== */}
-      <section className="section" style={{ paddingTop: 44 }}>
+      {/* ============ Hero (ZERO reference: light rounded card, product right) ============ */}
+      <section className="hero-wrap">
         <div className="container">
-          <Reveal className="section-head">
-            <h2>Start exploring now</h2>
-            <Link to="/browse" className="btn btn-outline btn-sm">View All</Link>
-          </Reveal>
-          <div className="cat-grid">
-            {categories.slice(0, 6).map((c, i) => {
-              const sample = products.find(p => p.categorySlug === c.slug);
-              return (
-                <Reveal key={c.slug} delay={i * 60}>
-                  <Link to={`/browse?category=${c.slug}`} className="cat-card">
-                    {sample ? <img src={sample.images[0]} alt={c.name} loading="lazy" /> : <div className="cat-emoji">{c.icon}</div>}
-                    <span>{c.name}</span>
-                  </Link>
-                </Reveal>
-              );
-            })}
-            {loading && <p className="muted">Loading catalog…</p>}
+          <div className="hero-card">
+            <div className="hero-copy" key={'copy' + slide}>
+              <span className="hero-brandmark"><i>A</i> AERA<b>MARKET</b></span>
+              <p className="hero-kicker">{hero.kicker}</p>
+              <h1 className="hero-title">{hero.title}</h1>
+              <p className="hero-sub">{hero.sub}</p>
+              <p className="hero-offer">
+                {hero.off
+                  ? <>Extra <b>{hero.off}% Off</b> On Limited Launch Deal</>
+                  : hero.price
+                    ? <>Now <b>{hero.price}</b> — Instant Download</>
+                    : <>Verified creators · <b>Instant delivery</b></>}
+              </p>
+              <Link to={hero.to} className="hero-cta">{hero.cta || 'Shop Now'} <ArrowRight size={16} /></Link>
+            </div>
+            <div className="hero-visual">
+              <img key={'img' + slide} src={hero.img.startsWith('photo-') ? `https://images.unsplash.com/${hero.img}?auto=format&fit=crop&w=1200&q=80` : hero.img} alt={hero.title} />
+            </div>
+            <button className="hero-arrow left" onClick={() => setSlide((slide + slides.length - 1) % slides.length)} aria-label="Previous slide"><ArrowLeft size={19} /></button>
+            <button className="hero-arrow right" onClick={() => setSlide((slide + 1) % slides.length)} aria-label="Next slide"><ArrowRight size={19} /></button>
+            <div className="hero-dots">{slides.map((_, i) => <i key={i} className={i === slide ? 'on' : ''} onClick={() => setSlide(i)} role="tab" aria-label={`Slide ${i + 1}`} />)}</div>
+            <div className="hero-live"><LiveDot /></div>
           </div>
         </div>
       </section>
 
-      {/* ===================== Marketplace pulse (real counts from the live ledger) ===================== */}
-      <section className="section" style={{ paddingTop: 8 }}>
+      {/* ============ Circular category chips (reference row under the hero) ============ */}
+      <section className="chip-strip">
+        <div className="container chip-row">
+          {categories.slice(0, 6).map(c => {
+            const sample = catSample(c.slug);
+            return (
+              <Link key={c.slug} to={`/browse?category=${c.slug}`} className="chip">
+                <span className="chip-img">
+                  {sample ? <img src={sample.images[0]} alt={c.name} loading="lazy" /> : <CatIcon slug={c.slug} size={26} />}
+                </span>
+                <span className="chip-label">{c.name}</span>
+              </Link>
+            );
+          })}
+          {loading && <p className="muted" style={{ width: '100%', textAlign: 'center' }}>Loading catalog…</p>}
+        </div>
+      </section>
+
+      {/* ============ Everyone's Favourite (reference product grid) ============ */}
+      <section className="section" style={{ paddingTop: 26 }}>
+        <div className="container">
+          <Reveal className="fav-head">
+            <h2>Everyone's Favourite</h2>
+            <Link to="/browse" className="view-pill">View all <ArrowRight size={15} /></Link>
+          </Reveal>
+          <div className="fav-grid">
+            {favourites.map(p => <FavCard key={p.id} p={p} tag={favTag(p, featured, catName)} />)}
+            {loading && <p className="muted">Loading products…</p>}
+            {!loading && favourites.length === 0 && (
+              <div className="empty-state" style={{ gridColumn: '1/-1' }}>
+                The live catalog is warming up — published products appear here in real time.
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ Marketplace pulse (real counts from the live ledger) ============ */}
+      <section className="section" style={{ paddingTop: 20 }}>
         <div className="container">
           <div className="stats-band">
             <Reveal className="stat-g" delay={0}>
@@ -112,7 +154,7 @@ export default function Landing() {
               <small>Curated categories</small>
             </Reveal>
             <Reveal className="stat-g" delay={160}>
-              <div className="num"><CountUp to={(stats && stats.stores) || stores.length} /></div>
+              <div className="num"><CountUp to={(stats && stats.stores) || 0} /></div>
               <small>Live creator stores</small>
             </Reveal>
             <Reveal className="stat-g" delay={240}>
@@ -123,15 +165,15 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===================== Trending Product (reference heading + View All pill) ===================== */}
+      {/* ============ Trending Product ============ */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
             <h2>Trending Product</h2>
-            <Link to="/browse" className="btn btn-outline btn-sm">View All</Link>
+            <Link to="/browse" className="view-pill">View all <ArrowRight size={15} /></Link>
           </Reveal>
           <div className="product-grid">
-            {trending.map(p => <TrendCard key={p.id} p={p} />)}
+            {trending.map(p => <FavCard key={p.id} p={p} tag={favTag(p, featured, catName)} />)}
             {loading && <p className="muted">Loading products…</p>}
             {categories[0] && !loading && (
               <Reveal className="collection-card" variant="zoom" delay={120}>
@@ -151,28 +193,28 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===================== Best finished deals (photo tiles + price pills) ===================== */}
+      {/* ============ Best finished deals (photo tiles + price pills) ============ */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
             <h2>Best finished deals</h2>
-            <Link to="/browse?deals=1" className="btn btn-outline btn-sm">View All</Link>
+            <Link to="/browse?deals=1" className="view-pill">View all <ArrowRight size={15} /></Link>
           </Reveal>
           <div className="deal-grid">
             {(deals.length ? deals : bestSelling).slice(0, 7).map((p, i) => (
               <DealTile key={p.id} p={p} wide={i === 4} index={i} />
             ))}
-            {!loading && bestSelling.length === 0 && <div className="empty-state" style={{ gridColumn: '1/-1' }}>No published products yet — publish the first one from the Creator Studio.</div>}
+            {!loading && bestSelling.length === 0 && <div className="empty-state" style={{ gridColumn: '1/-1' }}>No published products yet — the catalog updates live as sellers publish.</div>}
           </div>
         </div>
       </section>
 
-      {/* ===================== Best selling product (real download counts) ===================== */}
+      {/* ============ Best selling product (real download counts) ============ */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
             <h2>Best selling product</h2>
-            <Link to="/browse" className="btn btn-outline btn-sm">View All</Link>
+            <Link to="/browse" className="view-pill">View all <ArrowRight size={15} /></Link>
           </Reveal>
           <div className="cat-grid">
             {bestSelling.slice(0, 6).map((p, i) => (
@@ -188,50 +230,22 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===================== Limited-Time Deal ===================== */}
+      {/* ============ Limited-Time Deal ============ */}
       {deals.length > 0 && (
         <section className="section">
           <div className="container">
             <Reveal className="section-head">
               <h2>Limited-Time Deal</h2>
-              <Link to="/browse?deals=1" className="btn btn-outline btn-sm">View All</Link>
+              <Link to="/browse?deals=1" className="view-pill">View all <ArrowRight size={15} /></Link>
             </Reveal>
             <div className="product-grid">
-              {deals.slice(0, 4).map(p => <TrendCard key={p.id} p={p} />)}
+              {deals.slice(0, 4).map(p => <FavCard key={p.id} p={p} tag={{ text: 'Limited Deal', deal: true }} />)}
             </div>
           </div>
         </section>
       )}
 
-      {/* ===================== Latest from Creators (real live stores) ===================== */}
-      <section className="section">
-        <div className="container">
-          <Reveal className="section-head">
-            <h2>Latest from Creators</h2>
-            <Link to="/creators" className="btn btn-outline btn-sm">Open your store</Link>
-          </Reveal>
-          <div className="creator-cards">
-            {stores.map((s, i) => (
-              <Reveal key={s.id} className="creator-card" variant="zoom" delay={i * 80}>
-                <span className="creator-avatar">{(s.displayName || 'A').slice(0, 1).toUpperCase()}</span>
-                <h3><Link to={`/creator/${s.username}`}>{s.displayName}</Link></h3>
-                <p className="desc">{s.bio}</p>
-                <div className="creator-meta">
-                  <span><Store size={14} /> {s.productCount || products.filter(p => p.storeUsername === s.username).length} products</span>
-                </div>
-                <Link to={`/creator/${s.username}`} className="btn btn-green btn-sm">Visit store <ChevronRight size={14} /></Link>
-              </Reveal>
-            ))}
-            {!loading && stores.length === 0 && (
-              <div className="empty-state" style={{ gridColumn: '1/-1' }}>
-                No creator stores are live yet — open yours in minutes from the <Link to="/creator/signup">Creator Studio</Link>.
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== Our Happy Customers (real verified reviews only) ===================== */}
+      {/* ============ Our Happy Customers (real verified reviews only) ============ */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head center">
@@ -240,12 +254,12 @@ export default function Landing() {
           </Reveal>
           <TestimonialBand reviews={reviews} loading={loading} />
           <div className="testi-cta">
-            <Link to="/creators" className="btn btn-teal">GET STARTED</Link>
+            <Link to="/browse" className="btn btn-teal">START EXPLORING</Link>
           </div>
         </div>
       </section>
 
-      {/* ===================== Why Aera Market ===================== */}
+      {/* ============ Why Aera Market ============ */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head center">
@@ -277,8 +291,8 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ===================== How it works ===================== */}
-      <section className="section">
+      {/* ============ How it works ============ */}
+      <section className="section" style={{ paddingBottom: 56 }}>
         <div className="container">
           <Reveal className="section-head center">
             <span className="eyebrow">How it works</span>
@@ -300,25 +314,51 @@ export default function Landing() {
           </div>
         </div>
       </section>
-
-      {/* ===================== Creator CTA band ===================== */}
-      <section className="section" style={{ paddingBottom: 56 }}>
-        <div className="container">
-          <Reveal className="cook-band" variant="zoom">
-            <div className="cook-inner">
-              <div>
-                <h2>Make something great? <em>Sell it here.</em></h2>
-                <p>Open your store, upload your products and reach buyers on market.aeraint.online. Onboarding takes minutes — your store goes live the same day.</p>
-              </div>
-              <div className="actions">
-                <Link to="/creator/signup" className="btn btn-mint glow-pulse">Become a seller <ArrowRight size={17} /></Link>
-                <Link to="/creators" className="btn glass-dark" style={{ color: '#fff' }}>Learn more <ChevronRight size={16} /></Link>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
     </main>
+  );
+}
+
+/* Corner tag for a product tile — featured → Best Seller, discount → Limited
+   Deal (red), otherwise the category name. Real signals only, no emoji. */
+function favTag(p, featured, catName) {
+  if (featured.some(f => f.id === p.id)) return { text: 'Best Seller', deal: false };
+  if (p.compareAtPrice && p.compareAtPrice > p.price) return { text: 'Limited Deal', deal: true };
+  const name = catName(p.categorySlug);
+  return { text: name.length > 22 ? name.slice(0, 22) : name, deal: false };
+}
+
+/* Product card in the ZERO reference style: gray image tile with a corner
+   tag, hover add-to-cart, and a bold name + "% OFF" row underneath. */
+function FavCard({ p, tag }) {
+  const { add, saved, toggleSaved } = useCart();
+  const [added, setAdded] = useState(false);
+  const off = pctOff(p.price, p.compareAtPrice);
+  const isSaved = saved.includes(p.id);
+  return (
+    <Reveal variant="zoom" className="fav-reveal">
+      <article className="fav-card">
+        <Link to={`/product/${p.slug}`} className="fav-tile" aria-label={p.title}>
+          <span className={tag.deal ? 'fav-tag deal' : 'fav-tag'}>{tag.text}</span>
+          <img src={p.images[0]} alt={p.title} loading="lazy" />
+          <button
+            className={'fav-heart' + (isSaved ? ' saved' : '')}
+            onClick={e => { e.preventDefault(); toggleSaved(p.id); }}
+            title={isSaved ? 'Remove from saved' : 'Save for later'}
+            aria-label={isSaved ? 'Remove from saved' : 'Save for later'}>
+            <Heart size={15} fill={isSaved ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            className="fav-add"
+            onClick={e => { e.preventDefault(); add(p.id); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
+            {added ? <><Check size={14} /> Added</> : <><ShoppingCart size={14} /> Add to cart</>}
+          </button>
+        </Link>
+        <div className="fav-meta">
+          <Link to={`/product/${p.slug}`} className="fav-name">{p.title}</Link>
+          <span className={off ? 'fav-off' : 'fav-off price'}>{off ? `${off}% OFF` : money(p.price)}</span>
+        </div>
+      </article>
+    </Reveal>
   );
 }
 
@@ -349,42 +389,7 @@ function CountUp({ to, duration = 1100 }) {
   return <span ref={ref}>{val}</span>;
 }
 
-/* Product card inline variant (shares .pcard styles) with Add-to-cart */
-function TrendCard({ p }) {
-  const { add } = useCart();
-  const [added, setAdded] = useState(false);
-  const { navigate } = useRouter();
-  const off = pctOff(p.price, p.compareAtPrice);
-  const stars = p.reviewStats ? '★'.repeat(Math.round(p.reviewStats.avg)) + '☆'.repeat(5 - Math.round(p.reviewStats.avg)) : null;
-  return (
-    <article className="pcard">
-      <Link to={`/product/${p.slug}`} className="pcard-img">
-        <img src={p.images[0]} alt={p.title} loading="lazy" />
-      </Link>
-      <h3><Link to={`/product/${p.slug}`}>{p.title}</Link></h3>
-      <p className="desc">{p.description}</p>
-      {stars && (
-        <div className="pcard-stars">
-          <span className="stars">{stars}</span>
-          <span>({p.reviewStats.count} {p.reviewStats.count === 1 ? 'review' : 'reviews'})</span>
-        </div>
-      )}
-      <div className="pcard-price">
-        <span className="now">{money(p.price)}</span>
-        {p.compareAtPrice && <span className="was">{money(p.compareAtPrice)}</span>}
-        {off && <span className="off">{off}% Off</span>}
-      </div>
-      <div className="pcard-actions">
-        <button className="view" onClick={() => navigate(`/product/${p.slug}`)}>View Details</button>
-        <button className="btn btn-green btn-sm" onClick={() => { add(p.id); setAdded(true); setTimeout(() => setAdded(false), 1400); }}>
-          {added ? 'Added ✓' : 'Add to cart'}
-        </button>
-      </div>
-    </article>
-  );
-}
-
-/* Deal tiles (reference: photo tiles with price pill + Visit store / Buy now) */
+/* Deal tiles (photo tiles with price pill + Visit store / Buy now) */
 function DealTile({ p, wide, index }) {
   const { add } = useCart();
   const { navigate } = useRouter();

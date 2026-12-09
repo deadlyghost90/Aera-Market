@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ProductCard from '../site/ProductCard.jsx';
 import { useMarketLive } from '../lib/live.jsx';
+import { CatIcon } from '../lib/catIcons.jsx';
 import { Link, useRouter } from '../lib/router.jsx';
 import { Search } from 'lucide-react';
 
@@ -53,7 +54,7 @@ export default function Browse() {
           </button>
           {categories.map(c => (
             <button key={c.slug} className={'filter-item' + (category === c.slug ? ' on' : '')} onClick={() => setCategory(c.slug)}>
-              <span>{c.icon} {c.name}</span>
+              <span className="filter-cat"><CatIcon slug={c.slug} size={15} /> {c.name}</span>
             </button>
           ))}
           <h4>Offers</h4>
