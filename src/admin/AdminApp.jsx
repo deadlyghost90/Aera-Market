@@ -6,6 +6,7 @@ import {
   LayoutDashboard, ShoppingCart, UsersRound, Boxes, CreditCard, Plus, UserRound, LogOut,
   Search, Bell, PanelLeftClose, Menu, TrendingUp, Package, Store, Eye
 } from 'lucide-react';
+import { CatIcon } from '../lib/catIcons.jsx';
 
 /* Admin panel — the inherited views (customers, orders, categories,
    transactions, add product, admin role) keep their functionality and are
@@ -131,7 +132,7 @@ function AdminCategories() {
       <div className="page-heading"><h2>Live catalog</h2></div>
       <div className="category-grid">
         {data.categories.map(c => (
-          <div className="category-card" key={c.slug}><div className="category-icon">{c.icon}</div><b>{c.name}</b></div>
+          <div className="category-card" key={c.slug}><div className="category-icon"><CatIcon slug={c.slug} size={28} /></div><b>{c.name}</b></div>
         ))}
       </div>
       <div className="card table-card">
@@ -198,7 +199,7 @@ function AdminAddProduct() {
             <div className="two-col">
               <label>Category<select required value={f.categorySlug} onChange={e => setF({ ...f, categorySlug: e.target.value })}>
                 <option value="">Select…</option>
-                {cats.map(c => <option key={c.slug} value={c.slug}>{c.icon} {c.name}</option>)}
+                {cats.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
               </select></label>
               <label>Status<select value={f.status} onChange={e => setF({ ...f, status: e.target.value })}><option value="published">Published</option><option value="draft">Draft</option></select></label>
             </div>
@@ -255,7 +256,6 @@ const demoCustomers = [
   ['Jane Smith', 'jane.smith@example.com', '5', '250.00', 'Inactive'],
   ['Emily Davis', 'emily.davis@example.com', '30', '4,600.00', 'VIP']
 ];
-const demoCats = [['Electronics', '📺'], ['Fashion', '🧥'], ['Accessories', '👜'], ['Home & Kitchen', '🍳'], ['Sports & Outdoors', '⚽'], ['Toys & Games', '🧸'], ['Health & Fitness', '🧴'], ['Books', '📚']];
 
 function Status({ children }) {
   const cls = children === 'Active' || children === 'Paid' || children === 'Complete' || children === 'Delivered' ? 'success'
