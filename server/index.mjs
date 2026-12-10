@@ -706,6 +706,7 @@ app.post('/api/studio/publish', async (req, res) => {
 app.get('/api/admin/summary', (req, res) => {
   const u = requireAdmin(req, res); if (!u) return;
   const orders = store.list('orders');
+  const txs = store.list('transactions');
   res.json({
     counts: {
       orders: orders.length, paidOrders: orders.filter(o => o.status === 'paid').length,
@@ -715,7 +716,11 @@ app.get('/api/admin/summary', (req, res) => {
       gmv: orders.filter(o => o.status === 'paid').reduce((s, o) => s + o.total, 0)
     },
     orders: orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 50),
-    users: store.list('users').map(publicUser)
+    transactions: txs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 50),
+    users: store.list('users').map(x => {
+      const mine = orders.filter(o => o.email === x.email);
+      return { ...publicUser(x), orderCount: mine.length, spend: mine.filter(o => o.status === 'paid').reduce((s, o) => s + o.total, 0) };
+    })
   });
 });
 
@@ -727,12 +732,14 @@ app.post('/api/admin/products', (req, res) => {
   if (fileB64) { fileKey = saveFile(fileB64, fileName); storedName = (fileName || 'asset.bin').replace(/[^a-zA-Z0-9._-]/g, '_'); }
   let slug = slugify(title);
   if (store.findOne('products', p => p.slug === slug)) slug = slug + '-' + crypto.randomBytes(2).toString('hex');
-  const official = store.findOne('stores', s => s.username === 'aera-official');
+  // Admin-published products are attributed to the signed-in admin's real
+  // identity — their own store when they have one, their account otherwise.
+  const own = store.findOne('stores', s => s.ownerId === u.id);
   const p = {
     id: store.nextId('products'), slug, title: title.trim(), description: description || '',
     categorySlug, price: Math.round(Number(price) * 100), compareAtPrice: compareAtPrice ? Math.round(Number(compareAtPrice) * 100) : null,
     images: coverImage ? [coverImage] : [], fileKey, fileName: storedName,
-    sellerId: official ? official.ownerId : u.id, sellerName: 'Aera Market Official', storeUsername: official ? official.username : null,
+    sellerId: u.id, sellerName: own ? own.displayName : (u.name || u.email || 'Aera Market'), storeUsername: own ? own.username : null,
     status: status === 'draft' ? 'draft' : 'published', featured: !!featured, downloads: 0, createdAt: new Date().toISOString()
   };
   if (p.fileKey) store.data.files[p.fileKey] = storedName;
