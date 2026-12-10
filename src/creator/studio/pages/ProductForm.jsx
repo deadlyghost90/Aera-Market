@@ -240,7 +240,7 @@ export default function ProductForm({ productId }) {
             <div className="sd-card-head"><h2>Upload Product Image</h2></div>
             <label className="sd-drop" style={{ display: 'block' }}>
               <input type="file" accept="image/*" multiple style={{ display: 'none' }} disabled={!b2Ready || busy === 'img'} onChange={e => uploadImage(e.target.files)} />
-              {busy === 'img' ? <Loader2 size={22} style={{ margin: '0 auto 8px' }} /> : <ImageIcon size={22} style={{ margin: '0 auto 8px' /> }}
+              {busy === 'img' ? <Loader2 size={22} style={{ margin: '0 auto 8px' }} /> : <ImageIcon size={22} style={{ margin: '0 auto 8px' }} />}
               <div><b>Browse</b> or drop up to 6 images</div>
               <small style={{ display: 'block', marginTop: 4 }}>PNG · JPG · WEBP · SVG — first image becomes the cover</small>
             </label>
