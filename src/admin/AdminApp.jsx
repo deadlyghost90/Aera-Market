@@ -8,10 +8,9 @@ import {
 } from 'lucide-react';
 import { CatIcon } from '../lib/catIcons.jsx';
 
-/* Admin panel — the inherited views (customers, orders, categories,
-   transactions, add product, admin role) keep their functionality and are
-   re-skinned through admin.css with the Figma design tokens. The catalog
-   behind "Categories" and the Add Product form are wired to the real API. */
+/* Admin panel — every view reads the real ledger through the API (summary,
+   catalog, admin products). There is no demo data in this panel: empty tables
+   show explicit empty states until real activity happens. */
 
 const nav = [
   { label: 'Main menu', items: [['Dashboard', LayoutDashboard, '/admin'], ['Customers', UsersRound, '/admin/customers'], ['Categories', Boxes, '/admin/categories'], ['Transactions', CreditCard, '/admin/transactions']] },
@@ -230,150 +229,157 @@ function AdminAddProduct() {
   );
 }
 
-/* ---------------- Inherited demo views (functionality preserved) ---------------- */
+/* ---------------- Real ledger views (no demo data anywhere) ---------------- */
 
-const demoImages = {
-  headphones: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=160&q=80',
-  shirt: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=160&q=80',
-  wallet: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=160&q=80',
-  coffee: 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=160&q=80',
-  cap: 'https://images.unsplash.com/photo-1521369909029-2afed882baee?auto=format&fit=crop&w=160&q=80',
-  webcam: 'https://images.unsplash.com/photo-1587826080692-f439cd0b70da?auto=format&fit=crop&w=160&q=80',
-  bulb: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=160&q=80'
-};
-
-const demoOrders = [
-  ['Wireless Bluetooth Headphones', 'headphones', '01-01-2025', '49.99', 'Paid', 'Delivered'],
-  ["Men's T-Shirt", 'shirt', '01-01-2025', '14.99', 'Unpaid', 'Pending'],
-  ["Men's Leather Wallet", 'wallet', '01-01-2025', '49.99', 'Paid', 'Delivered'],
-  ['Coffee Maker', 'coffee', '01-01-2025', '79.99', 'Unpaid', 'Cancelled'],
-  ['Casual Baseball Cap', 'cap', '01-01-2025', '49.99', 'Paid', 'Delivered'],
-  ['Full HD Webcam', 'webcam', '01-01-2025', '39.99', 'Paid', 'Delivered'],
-  ['Smart LED Color Bulb', 'bulb', '01-01-2025', '79.99', 'Unpaid', 'Delivered']
-];
-const demoCustomers = [
-  ['John Doe', 'john.doe@example.com', '25', '3,450.00', 'Active'],
-  ['Jane Smith', 'jane.smith@example.com', '5', '250.00', 'Inactive'],
-  ['Emily Davis', 'emily.davis@example.com', '30', '4,600.00', 'VIP']
-];
+/* Shared loader for the admin ledger views — every number below comes from
+   /api/admin/summary, which reads the real store (orders, transactions,
+   accounts). Sections show explicit empty states until real activity exists. */
+function useSummary() {
+  const [data, setData] = useState(null);
+  useEffect(() => { api.get('/api/admin/summary').then(setData).catch(() => setData(null)); }, []);
+  return data;
+}
 
 function Status({ children }) {
-  const cls = children === 'Active' || children === 'Paid' || children === 'Complete' || children === 'Delivered' ? 'success'
-    : children === 'Pending' || children === 'VIP' ? 'warning' : 'danger';
+  const cls = children === 'paid' || children === 'complete' || children === 'active' ? 'success'
+    : children === 'awaiting payment' || children === 'pending' || children === 'checkout intent' ? 'warning' : 'danger';
   return <span className={'status ' + cls}><i /> {children}</span>;
 }
 
-function Metric({ title, value, trend = '↑ 14.4%', negative = false }) {
+function Metric({ title, value, sub }) {
   return (
     <div className="metric card">
       <div className="metric-title">{title}</div>
-      <div className="metric-value">{value} <span className={negative ? 'negative' : ''}>{trend}</span></div>
-      <div className="muted">Last 7 days</div>
-    </div>
-  );
-}
-
-function Pager() {
-  return (
-    <div className="pager">
-      <button>Previous</button>
-      <div>{['1', '2', '3', '4', '5', '•••', '24'].map((x, i) => <button className={i === 0 ? 'current' : ''} key={x}>{x}</button>)}</div>
-      <button>Next</button>
+      <div className="metric-value">{value}</div>
+      <div className="muted">{sub}</div>
     </div>
   );
 }
 
 function CustomersView() {
+  const data = useSummary();
+  if (!data) return <p style={{ color: 'var(--muted)', padding: 24 }}>Loading accounts…</p>;
   return (
     <main className="page">
-      <div className="page-heading"><h2>Customer details</h2></div>
+      <div className="page-heading"><h2>Customer details — real accounts</h2></div>
       <div className="card table-card">
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Customer Id</th><th>Name</th><th>Email</th><th>Order Count</th><th>Total Spend</th><th>Status</th></tr></thead>
+            <thead><tr><th>Customer</th><th>Name</th><th>Email</th><th>Orders</th><th>Total Spend</th><th>Role</th><th>Joined</th></tr></thead>
             <tbody>
-              {demoCustomers.map((c, i) => (
-                <tr key={i}><td>#CUST00{i + 1}</td><td>{c[0]}</td><td>{c[1]}</td><td>{c[2]}</td><td>{c[3]}</td><td><Status>{c[4]}</Status></td></tr>
+              {data.users.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--muted)' }}>No accounts yet — customers appear here the moment they sign up.</td></tr>}
+              {data.users.map(x => (
+                <tr key={x.id}>
+                  <td style={{ fontWeight: 700 }}>#{x.id}</td>
+                  <td>{x.name || '—'}</td>
+                  <td>{x.email}</td>
+                  <td>{x.orderCount}</td>
+                  <td>{money(x.spend)}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{x.role}</td>
+                  <td>{shortDate(x.createdAt)}</td>
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <Pager />
       </div>
     </main>
   );
 }
 
 function OrdersView() {
+  const data = useSummary();
+  if (!data) return <p style={{ color: 'var(--muted)', padding: 24 }}>Loading orders…</p>;
+  const c = data.counts;
   return (
     <main className="page">
-      <div className="page-heading"><h2>Order list</h2><div><button className="btn primary"><Plus size={18} /> Add Order</button></div></div>
-      <div className="metrics-4">
-        <Metric title="Total Orders" value="1,240" /><Metric title="New Orders" value="240" trend="↑ 20%" />
-        <Metric title="Completed Orders" value="960" trend="85%" /><Metric title="Canceled Orders" value="87" trend="↓ 5%" negative />
+      <div className="page-heading"><h2>Order list — real ledger</h2></div>
+      <div className="metrics-4" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+        <Metric title="Total Orders" value={c.orders} sub="All time" />
+        <Metric title="Paid Orders" value={c.paidOrders} sub={`${money(c.gmv)} GMV`} />
+        <Metric title="Awaiting Payment" value={c.awaiting} sub="Created, not yet confirmed by provider" />
+        <Metric title="Accounts" value={c.users} sub={`${c.stores} live-capable stores`} />
       </div>
       <div className="card table-card">
         <div className="table-scroll">
           <table className="orders-table">
-            <thead><tr><th>No.</th><th>Product</th><th>Date</th><th>Price</th><th>Payment</th><th>Status</th></tr></thead>
+            <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Created</th></tr></thead>
             <tbody>
-              {demoOrders.map((o, i) => (
-                <tr key={i}>
-                  <td><input type="checkbox" /> {i + 1}</td>
-                  <td><div className="product-cell"><img src={demoImages[o[1]]} />{o[0]}</div></td>
-                  <td>{o[2]}</td><td>{o[3]}</td><td><Status>{o[4]}</Status></td>
-                  <td><span className={'delivery ' + o[5].toLowerCase()}>{o[5]}</span></td>
+              {data.orders.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No orders yet — they appear here the moment a checkout happens.</td></tr>}
+              {data.orders.map(o => (
+                <tr key={o.id}>
+                  <td style={{ fontWeight: 700 }}>{o.code}</td>
+                  <td>{o.email}</td>
+                  <td>{o.items.reduce((s, i) => s + i.qty, 0)}</td>
+                  <td>{money(o.total)}</td>
+                  <td><span className={'status ' + (o.status === 'paid' ? 'success' : 'warning')}><i />{o.status.replace(/_/g, ' ')}</span></td>
+                  <td>{shortDate(o.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <Pager />
       </div>
     </main>
   );
 }
 
 function TransactionsView() {
+  const data = useSummary();
+  if (!data) return <p style={{ color: 'var(--muted)', padding: 24 }}>Loading transactions…</p>;
+  const txs = data.transactions || [];
+  const paid = txs.filter(t => t.status === 'paid');
   return (
     <main className="page">
-      <div className="page-heading"><h2>Transaction history</h2></div>
-      <div className="metrics-4">
-        <Metric title="Total Revenue" value="$15,045" /><Metric title="Completed" value="3,150" trend="↑ 20%" />
-        <Metric title="Pending" value="150" trend="85%" /><Metric title="Failed" value="75" trend="15%" negative />
+      <div className="page-heading"><h2>Transaction history — real ledger</h2></div>
+      <div className="metrics-4" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+        <Metric title="Transactions" value={txs.length} sub="Checkouts + confirmed payments" />
+        <Metric title="Confirmed payments" value={paid.length} sub="Provider-verified" />
+        <Metric title="Confirmed volume" value={money(paid.reduce((s, t) => s + t.amount, 0))} sub="Real money movement" />
       </div>
       <div className="card table-card">
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Customer</th><th>Date</th><th>Total</th><th>Method</th><th>Status</th></tr></thead>
+            <thead><tr><th>Transaction</th><th>Order</th><th>Type</th><th>Amount</th><th>Provider</th><th>Status</th><th>Date</th></tr></thead>
             <tbody>
-              {demoCustomers.map((c, i) => (
-                <tr key={i}><td>{c[0]}</td><td>01-01-2025</td><td>$2,904</td><td>{['CC', 'PayPal', 'Bank'][i % 3]}</td><td><Status>{i === 2 ? 'Pending' : 'Complete'}</Status></td></tr>
+              {txs.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--muted)' }}>No transactions yet — checkout and payment events land here in real time.</td></tr>}
+              {txs.map(t => (
+                <tr key={t.id}>
+                  <td style={{ fontWeight: 700 }}>#{t.id}</td>
+                  <td>{t.orderId}</td>
+                  <td>{t.type.replace(/_/g, ' ')}</td>
+                  <td>{money(t.amount)}</td>
+                  <td>{t.provider || '—'}</td>
+                  <td><Status>{t.status.replace(/_/g, ' ')}</Status></td>
+                  <td>{shortDate(t.createdAt)}</td>
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <Pager />
       </div>
     </main>
   );
 }
 
-function AdminRoleView() {
+function AdminRoleView({ user }) {
   return (
     <main className="page">
       <h2 className="section-title">Admin profile</h2>
       <div className="card" style={{ maxWidth: 640 }}>
-        <div className="section-head"><h2>Profile</h2></div>
+        <div className="section-head"><h2>Your account — signed in</h2></div>
         <p className="muted" style={{ lineHeight: 1.7 }}>
           The signed-in admin controls the live catalog, sees the real order ledger and manages payout requests.
           Role-based access is enforced server-side (requireAdmin) — the UI hides what the API would refuse anyway.
         </p>
         <div className="two-col" style={{ marginTop: 18 }}>
-          <label>Name<input defaultValue="Aera Admin" /></label>
-          <label>Email<input defaultValue="admin@aeramarket.app" /></label>
+          <label>Name<input value={user.name || ''} readOnly /></label>
+          <label>Email<input value={user.email || ''} readOnly /></label>
         </div>
-        <button className="btn primary" style={{ marginTop: 14 }}>Save change</button>
+        <p className="muted" style={{ marginTop: 12, fontSize: 13 }}>
+          Name and email mirror the real signed-in Firebase Auth account and are managed there — nothing on this
+          screen is editable or invented.
+        </p>
       </div>
     </main>
   );
@@ -420,7 +426,7 @@ export default function AdminApp() {
     : sub === 'categories' ? <AdminCategories />
     : sub === 'transactions' ? <TransactionsView />
     : sub === 'add-product' ? <AdminAddProduct />
-    : sub === 'admin-role' ? <AdminRoleView />
+    : sub === 'admin-role' ? <AdminRoleView user={user} />
     : <AdminDashboard user={user} />;
 
   return (
