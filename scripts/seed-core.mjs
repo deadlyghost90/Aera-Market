@@ -1,42 +1,59 @@
 // ---------------------------------------------------------------------------
-// GENERATED FILE — the embedded seed catalog. Source of truth:
-//   server/data/db.json  ->  regenerate via  python3 scripts/gen-seed-core.py
+// Seed v3 — the "no fake content" release. The platform boots with REAL
+// infrastructure records only:
+//   - 8 categories mirroring the owner's Firebase RTDB taxonomy
+//     (aera-s-store): per-category min price, max file size and allowed
+//     file extensions, which the API enforces on creator listings.
+//   - ZERO products, ZERO stores, ZERO users, ZERO reviews. Every product,
+//     store, order, review and revenue figure in the system originates from
+//     real activity through the app (Studio publishing, checkout, reviews).
 //
-// Every fresh boot (new checkout, wiped server/data, empty RTDB namespace)
-// self-seeds these real records: categories mirror the owner's Firebase RTDB
-// taxonomy (aera-s-store), products reference the bundled downloads in
-// server/files/ by deterministic key. No fake metrics anywhere — orders,
-// reviews and revenue start at zero and only grow from real activity.
+// Upgrades from seed v1/v2 databases wipe the demo catalog (the 12 bundled
+// sample products, the 2 sample stores and their bundled files) while
+// preserving all real activity — see server/db.mjs.
 // ---------------------------------------------------------------------------
 
 const CATEGORIES = [{"id": "cat_1001","slug": "source-code","name": "Source Code & Projects","icon": "🧑‍💻","description": "Full codebases and ready-to-run projects.","minPriceMinor": 50000,"maxFileMb": 500,"allowedExtensions": ["zip","rar","js","ts","py"]},{"id": "cat_1002","slug": "website-templates","name": "Website Templates","icon": "🖥️","description": "Production-ready site and landing templates.","minPriceMinor": 30000,"maxFileMb": 300,"allowedExtensions": ["zip","html","css","js","png"]},{"id": "cat_1003","slug": "scripts-automation","name": "Scripts & Automation","icon": "⚙️","description": "CLI tools and workflow automation scripts.","minPriceMinor": 20000,"maxFileMb": 100,"allowedExtensions": ["zip","py","js","ts","sh"]},{"id": "cat_1004","slug": "plugins-extensions","name": "Plugins & Extensions","icon": "🧩","description": "Editor plugins, CMS extensions and add-ons.","minPriceMinor": 20000,"maxFileMb": 200,"allowedExtensions": ["zip","jar","php","js","json"]},{"id": "cat_1005","slug": "minecraft","name": "Minecraft Resources","icon": "⛏️","description": "Maps, mods, texture packs and schematics.","minPriceMinor": 10000,"maxFileMb": 500,"allowedExtensions": ["zip","jar","mcpack","schem","png"]},{"id": "cat_1006","slug": "game-assets","name": "Game Development Assets","icon": "🎮","description": "Models, sprites, audio and scene kits.","minPriceMinor": 15000,"maxFileMb": 1000,"allowedExtensions": ["zip","fbx","obj","glb","blend"]},{"id": "cat_1007","slug": "ui-kits-graphics","name": "UI Kits & Graphics","icon": "🎨","description": "Interface kits, icon systems and brand graphics.","minPriceMinor": 10000,"maxFileMb": 300,"allowedExtensions": ["zip","fig","sketch","psd","ai"]},{"id": "cat_1008","slug": "apis-tools","name": "APIs & Developer Tools","icon": "🔌","description": "API wrappers, SDKs and developer utilities.","minPriceMinor": 10000,"maxFileMb": 100,"allowedExtensions": ["zip","json","yaml","js","ts","py","md"]}];
 
-const STORES = [{"id": "sto_1001","ownerId": "use_1001","username": "aera-official","displayName": "Aera Market Official","bio": "Curated digital goods published by the Aera Market team.","logo": "","status": "live","payoutEmail": "","payoutMethod": "","createdAt": "2026-12-07T14:09:17.737Z"},{"id": "sto_1002","ownerId": "use_1002","username": "pixel-forge","displayName": "Pixel Forge","bio": "Independent studio shipping UI kits, game assets and Minecraft resources.","logo": "","status": "live","payoutEmail": "","payoutMethod": "","createdAt": "2026-12-07T14:09:17.737Z"}];
+export const SEED_VERSION = 3;
 
-const USERS = [];
-
-const PRODUCTS = [{"id": "pro_1001","slug": "aera-commerce-ui-kit-120-components","title": "Aera Commerce UI Kit — 120 Components","description": "A complete e-commerce interface kit: product cards, carts, checkout flows and account screens, in organized layers with a design-token stylesheet.","categorySlug": "ui-kits-graphics","price": 12000,"compareAtPrice": 18000,"images": ["https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80"],"fileKey": "d67760dbb8deece2-aera-commerce-ui-kit-120-components.zip","fileName": "aera-commerce-ui-kit-120-components.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": true,"downloads": 0,"createdAt": "2026-12-07T14:09:17.778Z"},{"id": "pro_1002","slug": "nova-admin-dashboard-template","title": "Nova Admin Dashboard Template","description": "Responsive admin template with 30 prebuilt screens, charts and auth pages. Plain HTML/CSS/JS — no build step required.","categorySlug": "website-templates","price": 32000,"compareAtPrice": null,"images": ["https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80"],"fileKey": "a45bd78da868c87a-nova-admin-dashboard-template.zip","fileName": "nova-admin-dashboard-template.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": true,"downloads": 0,"createdAt": "2026-12-07T13:09:17.810Z"},{"id": "pro_1003","slug": "saas-starter-kit-node-auth-billing","title": "SaaS Starter Kit — Node + Auth + Billing","description": "Production-grade Express starter: session auth, role gates, subscription hooks, admin panel and deploy scripts. Clone, rename, ship.","categorySlug": "source-code","price": 52000,"compareAtPrice": 69000,"images": ["https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=900&q=80"],"fileKey": "7f58bedaf583ee5c-saas-starter-kit-node-auth-billing.zip","fileName": "saas-starter-kit-node-auth-billing.zip","sellerId": "use_1002","sellerName": "Pixel Forge","storeUsername": "pixel-forge","status": "published","featured": true,"downloads": 0,"createdAt": "2026-12-07T12:09:17.842Z"},{"id": "pro_1004","slug": "invoice-autogen-cli","title": "Invoice Autogen CLI","description": "Python CLI that turns CSV timesheets into branded PDF invoices. Configurable tax rules, multi-currency, cron-ready.","categorySlug": "scripts-automation","price": 22000,"compareAtPrice": 29000,"images": ["https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80"],"fileKey": "2f7196be07c80e8d-invoice-autogen-cli.zip","fileName": "invoice-autogen-cli.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T11:09:17.874Z"},{"id": "pro_1005","slug": "aera-dark-vs-code-theme-pack","title": "Aera Dark — VS Code Theme Pack","description": "Editor theme tuned for long sessions: 4 variants, bracket-coloring, terminal palette and matching lint annotations.","categorySlug": "plugins-extensions","price": 21000,"compareAtPrice": null,"images": ["https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80"],"fileKey": "e98d5c75d39ed85e-aera-dark-vs-code-theme-pack.zip","fileName": "aera-dark-vs-code-theme-pack.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T10:09:17.906Z"},{"id": "pro_1006","slug": "medieval-hub-spawn-schematic-pack","title": "Medieval Hub Spawn — Schematic Pack","description": "Ready-to-paste survival spawn for Java servers: schematics, structure NBTs and a spawn.yml guide. Optimized under 50ms per tick.","categorySlug": "minecraft","price": 11000,"compareAtPrice": 15000,"images": ["https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&fit=crop&w=900&q=80"],"fileKey": "79944c406c145e00-medieval-hub-spawn-schematic-pack.zip","fileName": "medieval-hub-spawn-schematic-pack.zip","sellerId": "use_1002","sellerName": "Pixel Forge","storeUsername": "pixel-forge","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T09:09:17.938Z"},{"id": "pro_1007","slug": "low-poly-nature-asset-pack","title": "Low-Poly Nature Asset Pack","description": "120 low-poly trees, rocks and props in OBJ with baked textures. Tested in Unity and Godot; triangle counts documented per asset.","categorySlug": "game-assets","price": 16000,"compareAtPrice": 21000,"images": ["https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=900&q=80"],"fileKey": "28a8bda549512de6-low-poly-nature-asset-pack.zip","fileName": "low-poly-nature-asset-pack.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T08:09:17.971Z"},{"id": "pro_1008","slug": "aera-design-tokens-json-pack","title": "Aera Design Tokens — JSON Pack","description": "The design tokens behind the Aera Market interface: colors, type scale, radii and spacing as JSON plus a sync script.","categorySlug": "apis-tools","price": 11000,"compareAtPrice": 14000,"images": ["https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=80"],"fileKey": "adccd80764b8da19-aera-design-tokens-json-pack.zip","fileName": "aera-design-tokens-json-pack.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T07:09:18.003Z"},{"id": "pro_1009","slug": "rest-api-starter-express-docs","title": "REST API Starter — Express + Docs","description": "Typed Express boilerplate with OpenAPI docs, JWT auth, rate limiting and CI workflow. Ships with a Postman collection.","categorySlug": "apis-tools","price": 13000,"compareAtPrice": null,"images": ["https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80"],"fileKey": "83d6cf2f6cfdee11-rest-api-starter-express-docs.zip","fileName": "rest-api-starter-express-docs.zip","sellerId": "use_1002","sellerName": "Pixel Forge","storeUsername": "pixel-forge","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T06:09:18.035Z"},{"id": "pro_1010","slug": "brand-kit-studio-mint","title": "Brand Kit — Studio Mint","description": "Logo suite, color system and social banners for a fresh studio identity, in editable vector layers.","categorySlug": "ui-kits-graphics","price": 15000,"compareAtPrice": 19000,"images": ["https://images.unsplash.com/photo-1634942537034-2531766767d1?auto=format&fit=crop&w=900&q=80"],"fileKey": "63fd2e399b2af02f-brand-kit-studio-mint.zip","fileName": "brand-kit-studio-mint.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T05:09:18.067Z"},{"id": "pro_1011","slug": "bedrock-texture-pack-clean-hud","title": "Bedrock Texture Pack — Clean HUD","description": "Bedrock Edition texture pack refreshing the HUD, menus and hotbar at 2x resolution. mcpack + zip included.","categorySlug": "minecraft","price": 12000,"compareAtPrice": 16000,"images": ["https://images.unsplash.com/photo-1580327344181-c1163234e5a0?auto=format&fit=crop&w=900&q=80"],"fileKey": "33c510ced6775db7-bedrock-texture-pack-clean-hud.zip","fileName": "bedrock-texture-pack-clean-hud.zip","sellerId": "use_1001","sellerName": "Aera Market Official","storeUsername": "aera-official","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T04:09:18.098Z"},{"id": "pro_1012","slug": "shopify-conversion-sections","title": "Shopify Conversion Sections","description": "Drop-in section pack for Shopify themes: upsell bars, sticky ATC, review rails and bundle grids. Liquid + settings schema.","categorySlug": "plugins-extensions","price": 24000,"compareAtPrice": 30000,"images": ["https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=900&q=80"],"fileKey": "179c7107f0335264-shopify-conversion-sections.zip","fileName": "shopify-conversion-sections.zip","sellerId": "use_1002","sellerName": "Pixel Forge","storeUsername": "pixel-forge","status": "published","featured": false,"downloads": 0,"createdAt": "2026-12-07T03:09:18.131Z"}];
-
-const FILES = {"d67760dbb8deece2-aera-commerce-ui-kit-120-components.zip": "aera-commerce-ui-kit-120-components.zip","a45bd78da868c87a-nova-admin-dashboard-template.zip": "nova-admin-dashboard-template.zip","7f58bedaf583ee5c-saas-starter-kit-node-auth-billing.zip": "saas-starter-kit-node-auth-billing.zip","2f7196be07c80e8d-invoice-autogen-cli.zip": "invoice-autogen-cli.zip","e98d5c75d39ed85e-aera-dark-vs-code-theme-pack.zip": "aera-dark-vs-code-theme-pack.zip","79944c406c145e00-medieval-hub-spawn-schematic-pack.zip": "medieval-hub-spawn-schematic-pack.zip","28a8bda549512de6-low-poly-nature-asset-pack.zip": "low-poly-nature-asset-pack.zip","adccd80764b8da19-aera-design-tokens-json-pack.zip": "aera-design-tokens-json-pack.zip","83d6cf2f6cfdee11-rest-api-starter-express-docs.zip": "rest-api-starter-express-docs.zip","63fd2e399b2af02f-brand-kit-studio-mint.zip": "brand-kit-studio-mint.zip","33c510ced6775db7-bedrock-texture-pack-clean-hud.zip": "bedrock-texture-pack-clean-hud.zip","179c7107f0335264-shopify-conversion-sections.zip": "shopify-conversion-sections.zip","d80f3ef89c32799f-kit.zip": "kit.zip"};
-
-const COUNTERS = {"categories": 1008,"users": 1004,"stores": 1002,"products": 1013,"orders": 1003,"transactions": 1003,"newsletter": 1001};
-
-// Catalog layout version — bumped when the embedded catalog changes so remote
-// databases (RTDB) upgrade themselves on boot instead of serving stale data.
-export const SEED_VERSION = 2;
+// Identities of the retired v2 demo catalog — used by the boot upgrade in
+// server/db.mjs to wipe the sample products/stores/files from existing
+// databases without touching anything real.
+export const SEED_STORE_IDS = ['sto_1001', 'sto_1002'];
+export const SEED_PRODUCT_IDS = Array.from({ length: 12 }, (_, i) => 'pro_' + (1001 + i));
+export const SEED_FILE_KEYS = [
+  'd67760dbb8deece2-aera-commerce-ui-kit-120-components.zip',
+  'a45bd78da868c87a-nova-admin-dashboard-template.zip',
+  '7f58bedaf583ee5c-saas-starter-kit-node-auth-billing.zip',
+  '2f7196be07c80e8d-invoice-autogen-cli.zip',
+  'e98d5c75d39ed85e-aera-dark-vs-code-theme-pack.zip',
+  '79944c406c145e00-medieval-hub-spawn-schematic-pack.zip',
+  '28a8bda549512de6-low-poly-nature-asset-pack.zip',
+  'adccd80764b8da19-aera-design-tokens-json-pack.zip',
+  '83d6cf2f6cfdee11-rest-api-starter-express-docs.zip',
+  '63fd2e399b2af02f-brand-kit-studio-mint.zip',
+  '33c510ced6775db7-bedrock-texture-pack-clean-hud.zip',
+  '179c7107f0335264-shopify-conversion-sections.zip',
+  'd80f3ef89c32799f-kit.zip'
+];
 
 export function seedDb(db) {
-  db.meta = { seededAt: new Date().toISOString(), seedVersion: SEED_VERSION, counters: JSON.parse(JSON.stringify(COUNTERS)) };
-  db.users = JSON.parse(JSON.stringify(USERS));
+  db.meta = {
+    seededAt: new Date().toISOString(),
+    seedVersion: SEED_VERSION,
+    counters: { categories: 1008, users: 1000, stores: 1000, products: 1000, orders: 1000, transactions: 1000, newsletter: 1000 }
+  };
+  db.users = [];
   db.sessions = {};
-  db.stores = JSON.parse(JSON.stringify(STORES));
+  db.stores = [];
   db.categories = JSON.parse(JSON.stringify(CATEGORIES));
-  db.products = JSON.parse(JSON.stringify(PRODUCTS));
+  db.products = [];
   db.orders = [];
   db.transactions = [];
   db.payouts = [];
   db.reviews = [];
   db.newsletter = [];
-  db.files = JSON.parse(JSON.stringify(FILES));
+  db.files = {};
   return db;
 }

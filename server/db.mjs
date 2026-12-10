@@ -250,27 +250,27 @@ if (!db) {
 if (!db.meta) db = Object.assign(empty(), db);
 
 // Self-seeding: every fresh database (new checkout, wiped server/data,
-// empty or unseeded RTDB namespace) boots with the same real catalog — no
-// fake metrics.
+// empty or unseeded RTDB namespace) boots with the category taxonomy only —
+// no demo products, no demo stores, no fake metrics.
 if (!db.meta.seededAt) {
   const { seedDb } = await import('../scripts/seed-core.mjs');
   seedDb(db);
   if (storageMode === 'rtdb') await rtdbSave(db); // replace the whole namespace so every instance serves the same catalog
-} else if ((db.meta.seedVersion || 0) < 2) {
-  // Catalog upgrade (seed v2 — "everything real" release): refresh the
-  // seed-managed records (categories, products, files) while PRESERVING all
-  // real activity (users, sessions, stores, orders, transactions, payouts,
-  // reviews, newsletter). Listings without an image and with a stub
-  // description are junk test entries and are dropped.
-  const { seedDb, SEED_VERSION } = await import('../scripts/seed-core.mjs');
+} else if ((db.meta.seedVersion || 0) < 3) {
+  // Catalog upgrade (seed v3 — "no fake content" release): refresh the
+  // category taxonomy, wipe the retired v2 demo catalog (12 sample products,
+  // 2 sample stores, their bundled files) and PRESERVE all real activity
+  // (users, sessions, real stores, real listings, orders, transactions,
+  // payouts, reviews, newsletter).
+  const { seedDb, SEED_VERSION, SEED_STORE_IDS, SEED_PRODUCT_IDS, SEED_FILE_KEYS } = await import('../scripts/seed-core.mjs');
   const fresh = seedDb(empty());
-  const junk = p => (!p.images || !p.images.length) && (!p.description || p.description.trim().length < 15);
-  const keepReal = (db.products || []).filter(p => !junk(p) && !fresh.products.some(f => f.id === p.id));
+  const retired = p => SEED_PRODUCT_IDS.includes(p.id) || (p.fileKey && SEED_FILE_KEYS.includes(p.fileKey));
   db.categories = fresh.categories;
-  db.products = [...fresh.products, ...keepReal];
-  db.files = Object.assign({}, db.files, fresh.files);
+  db.products = (db.products || []).filter(p => !retired(p));
+  db.stores = (db.stores || []).filter(s => !SEED_STORE_IDS.includes(s.id));
+  db.files = Object.fromEntries(Object.entries(db.files || {}).filter(([k]) => !SEED_FILE_KEYS.includes(k)));
   db.meta.seedVersion = SEED_VERSION;
-  console.log(`Catalog upgraded to seed v${SEED_VERSION}: ${db.products.length} real products (junk/test listings removed).`);
+  console.log(`Catalog upgraded to seed v${SEED_VERSION}: demo catalog wiped — ${db.products.length} real listing(s) and ${db.stores.length} real store(s) kept.`);
   if (storageMode === 'rtdb') await rtdbSave(db);
 }
 
