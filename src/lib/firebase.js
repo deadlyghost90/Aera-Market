@@ -75,24 +75,52 @@ export async function fbSignUp(email, password, name) {
 const IDP_BASE = 'https://identitytoolkit.googleapis.com/v1/accounts:';
 
 async function fbAuthRest(action, body) {
-  const res = await fetch(`${IDP_BASE}${action}?key=${firebaseConfig.apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || (data.error && data.error.message)) {
-    const raw = (data.error && data.error.message) || `HTTP ${res.status}`;
+  let res;
+  try {
+    res = await fetch(`${IDP_BASE}${action}?key=${firebaseConfig.apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    // fetch itself threw — the request never reached Identity Toolkit
+    // (extension, VPN, captive portal or firewall on this device/network).
+    const err = new Error('NETWORK_BLOCKED');
+    err.restRaw = 'NETWORK_BLOCKED';
+    throw err;
+  }
+  const text = await res.text().catch(() => '');
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { /* non-JSON body */ }
+  if (data && data.error && data.error.message) {
+    const err = new Error(data.error.message);
+    err.restRaw = data.error.message;
+    throw err;
+  }
+  if (!res.ok) {
+    const raw = `HTTP ${res.status}`;
     const err = new Error(raw);
     err.restRaw = raw;
+    throw err;
+  }
+  if (!data || !data.idToken) {
+    // 200 OK but not an Identity Toolkit payload — something between the
+    // browser and Firebase rewrote the response. Fail honestly instead of
+    // "signing in" a phantom user with an undefined uid.
+    const err = new Error('RESPONSE_NOT_JSON');
+    err.restRaw = 'RESPONSE_NOT_JSON';
     throw err;
   }
   return data;
 }
 
 // Opaque SDK codes that justify a REST retry (endpoint verified working).
+// Precise, well-mapped errors (auth/invalid-credential, auth/wrong-password,
+// auth/user-not-found, ...) are deliberately NOT retried: the server already
+// gave a definitive answer, and a second round-trip only delays the honest
+// message the SDK already produced.
 const OPAQUE_SDK_ERRORS = new Set([
-  'auth/internal-error', 'auth/network-request-failed', 'auth/invalid-credential',
+  'auth/internal-error', 'auth/network-request-failed',
   'auth/api-key-not-valid', 'auth/requests-from-referer-are-blocked'
 ]);
 
@@ -135,9 +163,10 @@ async function fbAuthWithFallback(sdkCall, restBody, restAction, reSignIn, profi
     } catch (restErr) {
       restTokenClear();
       // Surface the REAL server reason instead of the opaque SDK wrapper.
-      const friendly = authError({ code: sdkErr && sdkErr.code, message: restErr.restRaw });
-      const e = new Error(friendly + (restErr.restRaw ? ` (server: ${restErr.restRaw})` : ''));
-      e.restRaw = restErr.restRaw;
+      const raw = restErr && restErr.restRaw;
+      const friendly = authError(raw ? { message: raw } : { code: sdkErr && sdkErr.code });
+      const e = new Error(raw ? `${friendly} (server: ${raw})` : friendly);
+      e.restRaw = raw;
       throw e;
     }
   }
@@ -223,16 +252,21 @@ const SERVER_ERRORS = {
   TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many attempts — try again in a minute.',
   USER_DISABLED: 'This account has been disabled.',
   'API key not valid': 'The Firebase API key was rejected — check the key restrictions in the Google Cloud console.',
-  PERMISSION_DENIED: 'The API key was rejected for this request — in Google Cloud console → APIs & Services → Credentials, set the Browser key Application restrictions to None (or allow this domain), and make sure the Identity Toolkit API is enabled.'
+  PERMISSION_DENIED: 'The API key was rejected for this request — in Google Cloud console → APIs & Services → Credentials, set the Browser key Application restrictions to None (or allow this domain), and make sure the Identity Toolkit API is enabled.',
+  NETWORK_BLOCKED: 'Could not reach Firebase from this browser — an extension, VPN, proxy or network policy is blocking identitytoolkit.googleapis.com. Disable blockers/VPN (or try another network) and retry.',
+  RESPONSE_NOT_JSON: 'Firebase answered, but the response was not valid JSON — something between this browser and Firebase rewrote it (extension, VPN or captive portal). Disable blockers/VPN and retry.'
 };
 export function authError(e) {
   const code = e && e.code;
   const msg = (e && e.message) || '';
-  if (AUTH_ERRORS[code]) return AUTH_ERRORS[code];
+  // The REST fallback's raw Identity Toolkit message is the most precise
+  // reason available — it wins over the SDK's opaque code, so a wrong
+  // password never masquerades as an "unexpected response".
   for (const [k, v] of Object.entries(SERVER_ERRORS)) {
     if (msg.startsWith(k) || msg.includes(`(server: ${k}`)) return v;
   }
   if (/API key not valid|API key expired/i.test(msg)) return SERVER_ERRORS['API key not valid'];
   if (/PERMISSION_DENIED/i.test(msg)) return SERVER_ERRORS.PERMISSION_DENIED;
+  if (AUTH_ERRORS[code]) return AUTH_ERRORS[code];
   return msg || 'Something went wrong. Please try again.';
 }
